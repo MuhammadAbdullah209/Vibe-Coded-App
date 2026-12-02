@@ -81,7 +81,7 @@ function WatchTile({ w, onOpen }) {
   let status
   if (w.logged === 'held') status = { text: 'Held ✓', cls: 'text-emerald-300', icon: ShieldCheck }
   else if (w.logged === 'slip') status = { text: 'Slip logged', cls: 'text-pink-300', icon: ShieldCheck }
-  else if (open) status = { text: `Open · closes ${w.window.closesAt ?? (w.key === 'morning' ? '2 PM' : '4 AM')}`, cls: 'text-white', icon: Clock }
+  else if (open) status = { text: `Open · closes ${w.window.closesAt ?? (w.key === 'morning' ? '6 PM' : '4 AM')}`, cls: 'text-white', icon: Clock }
   else status = { text: `Opens ${w.window.opensAt}`, cls: 'text-slate-500', icon: Lock }
   const Icon = status.icon
 

@@ -53,7 +53,7 @@ export function useReminders(game, toast) {
         list.push({ type: 'streak', icon: '🔥', title: `Don’t break your ${s.streak}-day streak`, body: 'The evening is the danger zone. Plan your night now.' })
       }
       // Day Watches: nudge before each window closes if it hasn't been logged
-      for (const [type, at, label] of [['morning', toMin('12:30'), 'Morning'], ['evening', toMin(r.evening) - 30, 'Evening']]) {
+      for (const [type, at, label] of [['morning', toMin('17:00'), 'Morning'], ['evening', toMin(r.evening) - 30, 'Evening']]) {
         const win = watchWindow(type, t, now)
         const log = s.watchLog?.[type] ?? {}
         if (win.open && !log[win.date] && due(`watch-${type}`, at)) {

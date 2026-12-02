@@ -9,11 +9,11 @@ export const WATCHES = {
     key: 'morning',
     label: 'Morning Watch',
     icon: '🌅',
-    span: 'Wake-up → 2 PM',
+    span: '5 AM → 6 PM',
     question: 'From waking up until now, did you stay in full control?',
-    hint: 'No masturbation and no content above your stage this morning.',
+    hint: 'No masturbation and no content above your stage today (5 AM – 6 PM).',
     from: 5,
-    to: 14,
+    to: 18,
     color: '#fbbf24',
     color2: '#f97316',
   },
@@ -37,8 +37,8 @@ const fmtHour = (h) => `${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`
 export function watchWindow(type, today, now = new Date()) {
   const h = now.getHours()
   if (type === 'morning') {
-    if (h >= 5 && h < 14) return { open: true, date: today }
-    return { open: false, date: h < 5 ? today : shiftDays(today, 1), opensAt: fmtHour(5), closesAt: fmtHour(14), phase: h < 5 ? 'before' : 'after' }
+    if (h >= 5 && h < 18) return { open: true, date: today }
+    return { open: false, date: h < 5 ? today : shiftDays(today, 1), opensAt: fmtHour(5), closesAt: fmtHour(18), phase: h < 5 ? 'before' : 'after' }
   }
   if (h >= 18) return { open: true, date: today }
   if (h < 4) return { open: true, date: shiftDays(today, -1) }
