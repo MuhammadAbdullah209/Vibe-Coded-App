@@ -12,6 +12,7 @@ import Me from './screens/Me'
 import Hall from './screens/Hall'
 import Journal from './screens/Journal'
 import Wisdom from './screens/Wisdom'
+import Learn from './screens/Learn'
 import SosMode from './components/SosMode'
 import CheckInSheet from './components/CheckInSheet'
 import EventModal from './components/EventModal'
@@ -25,7 +26,7 @@ const TABS = [
   { id: 'stats', label: 'Stats', icon: BarChart3 },
   { id: 'me', label: 'Me', icon: User },
 ]
-const SUBVIEWS = { hall: 'me', journal: 'me', wisdom: 'me' }
+const SUBVIEWS = { hall: 'me', journal: 'me', wisdom: 'me', learn: 'me' }
 
 export default function App() {
   const game = useGame()
@@ -59,6 +60,7 @@ export default function App() {
         <RelapseScreen
           event={event}
           level={state.level}
+          faith={state.faith}
           onDone={(r) => {
             actions.resolveRelapse(r)
             popEvent()
@@ -110,7 +112,7 @@ export default function App() {
           </div>
         </div>
         <div className="mt-2.5 flex items-center gap-2">
-          <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 font-display text-[10px] font-bold text-amber-300">RANK {rank.rank}</span>
+          <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 font-display text-[10px] font-bold text-amber-300">RANK {rank.rank} · {rank.title.toUpperCase()}</span>
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
             <div className="h-full rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 transition-[width] duration-700" style={{ width: `${rank.pct}%` }} />
           </div>
@@ -127,6 +129,7 @@ export default function App() {
         {view === 'hall' && <Hall game={game} onBack={back} />}
         {view === 'journal' && <Journal game={game} actions={actions} unlocked={journalUnlocked} setUnlocked={setJournalUnlocked} onBack={back} />}
         {view === 'wisdom' && <Wisdom onBack={back} />}
+        {view === 'learn' && <Learn game={game} actions={actions} onBack={back} />}
       </main>
 
       {/* Bottom nav */}
@@ -161,6 +164,7 @@ export default function App() {
         hardLock={state.hardLock}
         streak={state.streak}
         soundOn={state.sound}
+        faith={state.faith}
       />
       <CheckInSheet open={checkInOpen} onClose={() => setCheckInOpen(false)} onSubmit={actions.checkIn} level={state.level} hardLock={state.hardLock && state.level === 5} />
       {overlays}

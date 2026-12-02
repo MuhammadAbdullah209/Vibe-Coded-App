@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  Award, BellRing, BookOpen, ChevronRight, Download, FastForward, FileText, LifeBuoy, Lightbulb, Lock, Pencil, RotateCcw, Users, Volume2,
+  Award, BellRing, BookOpen, Brain, Sparkles, ChevronRight, Download, FastForward, FileText, LifeBuoy, Lightbulb, Lock, Pencil, RotateCcw, Users, Volume2,
 } from 'lucide-react'
 import { LEVELS, MAX_LEVEL } from '../data/levels'
 import { BADGES } from '../data/badges'
@@ -8,6 +8,8 @@ import { exportPdf } from '../game/pdf'
 import { notificationsSupported, requestNotificationPermission } from '../game/useReminders'
 import Avatar, { avatarTitle } from '../components/Avatar'
 import { ProgressBar, SectionTitle, Sheet, Toggle } from '../components/ui'
+import { FaithPicker } from '../components/FaithCard'
+import { faithById } from '../data/faith'
 
 export default function Me({ game, actions, go, journalUnlocked }) {
   const { state, rank, today, dangerHour } = game
@@ -19,6 +21,7 @@ export default function Me({ game, actions, go, journalUnlocked }) {
   const [withJournal, setWithJournal] = useState(true)
   const [busy, setBusy] = useState(false)
   const [notifMsg, setNotifMsg] = useState('')
+  const [faithOpen, setFaithOpen] = useState(false)
   const r = state.reminders
   const setR = (patch) => actions.setSettings({ reminders: { ...r, ...patch } })
 
@@ -82,7 +85,7 @@ export default function Me({ game, actions, go, journalUnlocked }) {
           )}
           <div className="mt-3 w-full">
             <div className="mb-1 flex justify-between text-xs">
-              <span className="font-display font-bold text-amber-300">RANK {rank.rank}</span>
+              <span className="font-display font-bold text-amber-300">RANK {rank.rank} · {rank.title.toUpperCase()}</span>
               <span className="text-slate-500">{rank.into}/250 XP</span>
             </div>
             <ProgressBar pct={rank.pct} color="#fcd34d" color2="#f97316" />
@@ -107,7 +110,11 @@ export default function Me({ game, actions, go, journalUnlocked }) {
         <MenuItem icon={Award} color="#fbbf24" label="Achievement Hall" sub={`${Object.keys(state.badges).length}/${BADGES.length} badges`} onClick={() => go('hall')} />
         <MenuItem icon={BookOpen} color="#f472b6" label="Reflection Journal" sub={`${Object.keys(state.journal).length} entries`} onClick={() => go('journal')} />
         <MenuItem icon={Lightbulb} color="#22d3ee" label="Wisdom Tips" sub="Dopamine, urges & rewiring" onClick={() => go('wisdom')} />
+        <MenuItem icon={Brain} color="#4ade80" label="How It Works" sub={`The brain, the hidden cost & the spiritual side · ${(state.learnRead ?? []).length}/9 read`} onClick={() => go('learn')} />
+        <MenuItem icon={Sparkles} color="#c084fc" label="Faith & inspiration" sub={state.faith ? `${faithById(state.faith).icon} ${faithById(state.faith).label}` : 'Not set — choose for daily verses'} onClick={() => setFaithOpen(true)} />
       </div>
+
+      <FaithPicker open={faithOpen} value={state.faith} onClose={() => setFaithOpen(false)} onPick={actions.setFaith} />
 
       {state.level === MAX_LEVEL && <HardLockCard state={state} actions={actions} />}
 

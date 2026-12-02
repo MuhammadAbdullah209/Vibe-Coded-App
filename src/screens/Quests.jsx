@@ -4,6 +4,7 @@ import { LEVELS } from '../data/levels'
 import { ALL_QUESTS_BONUS_XP } from '../data/quests'
 import { ProgressBar, SectionTitle } from '../components/ui'
 import { XP } from '../game/useGame'
+import FocusForge from '../components/FocusForge'
 
 export default function Quests({ game, onToggle, actions }) {
   const { state, quests, questsDone, today } = game
@@ -22,6 +23,8 @@ export default function Quests({ game, onToggle, actions }) {
       </div>
 
       <BossSection game={game} actions={actions} />
+
+      <FocusForge focus={state.focus} focusToday={game.focusToday} onStart={actions.startFocus} onCancel={actions.cancelFocus} onComplete={actions.completeFocus} />
 
       <h2 className="pt-1 font-display text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Daily quests</h2>
       <div className="glass anim-fade-up rounded-3xl p-5">

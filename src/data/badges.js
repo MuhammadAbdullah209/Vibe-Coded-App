@@ -8,6 +8,7 @@ const lvlProg = (s, n) => {
   return [Math.min(Math.max(s.maxLevel - s.startLevel, 0), need), need]
 }
 const urgesWon = (s) => (s.urgeLog ?? []).filter((u) => u.won).length
+const focusMinutes = (s) => (s.focusLog ?? []).reduce((a, f) => a + f.minutes, 0)
 const journalCount = (s) => Object.values(s.journal ?? {}).filter((j) => j.today || j.trigger || j.proud).length
 
 // No slips in the last 30 days, with at least 25 check-ins in that window
@@ -206,6 +207,38 @@ export const BADGES = [
     description: 'Wrote 30 reflection journal entries.',
     design: { shape: 'wingshield', colors: ['#fef3c7', '#b45309', '#451a03'], accent: '#fbbf24', emblem: 'quill' },
     check: (s) => journalCount(s) >= 30, progress: (s) => [Math.min(journalCount(s), 30), 30],
+  },
+
+  {
+    id: 'forge-first', name: 'First Forge', category: 'skill', rarity: 'common',
+    description: 'Completed your first Focus Forge session.',
+    design: { shape: 'hex', colors: ['#ffedd5', '#f97316', '#431407'], accent: '#fdba74', emblem: 'flame' },
+    check: (s) => (s.focusLog ?? []).length >= 1, progress: (s) => [Math.min((s.focusLog ?? []).length, 1), 1],
+  },
+  {
+    id: 'deep-worker', name: 'Deep Worker', category: 'skill', rarity: 'epic',
+    description: 'Forged 10 hours of focused work.',
+    design: { shape: 'wingshield', colors: ['#fef3c7', '#f59e0b', '#451a03'], accent: '#fcd34d', emblem: 'bolt' },
+    check: (s) => focusMinutes(s) >= 600, progress: (s) => [Math.min(focusMinutes(s), 600), 600],
+  },
+  {
+    id: 'scholar', name: 'Mind Scholar', category: 'skill', rarity: 'rare',
+    description: 'Read all 9 “How It Works” brain lessons.',
+    design: { shape: 'medal', colors: ['#cffafe', '#06b6d4', '#083344'], accent: '#67e8f9', emblem: 'eye' },
+    check: (s) => (s.learnRead ?? []).length >= 9, progress: (s) => [Math.min((s.learnRead ?? []).length, 9), 9],
+  },
+  {
+    id: 'wave-rider', name: 'Wave Rider', category: 'skill', rarity: 'rare',
+    description: 'Cut an urge’s strength by 5+ points in a single SOS session.',
+    design: { shape: 'shield', colors: ['#e0f2fe', '#0ea5e9', '#082f49'], accent: '#7dd3fc', emblem: 'orb' },
+    check: (s) => (s.urgeLog ?? []).some((u) => u.before && u.after && u.before - u.after >= 5),
+    progress: (s) => [(s.urgeLog ?? []).some((u) => u.before && u.after && u.before - u.after >= 5) ? 1 : 0, 1],
+  },
+  {
+    id: 'diamond-mind', name: 'Diamond Mind', category: 'rare', rarity: 'mythic',
+    description: 'Reached Mastery Level 10 — 90 clean days in Clean Mode.',
+    design: { shape: 'gem', colors: ['#ecfeff', '#06b6d4', '#083344'], accent: '#a5f3fc', emblem: 'crown' },
+    check: (s) => (s.masteryBest ?? -1) >= 3, progress: (s) => [Math.min(s.cleanDays ?? 0, 90), 90],
   },
 
   // ---------- Bosses ----------

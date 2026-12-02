@@ -1,4 +1,5 @@
-import { LEVELS, contentById } from '../data/levels'
+import { LEVELS, contentById, masteryInfo } from '../data/levels'
+import { faithById } from '../data/faith'
 import { BADGES, RARITY } from '../data/badges'
 import { summary, INTENSITY_LABEL } from './stats'
 import { shiftDays } from './dates'
@@ -95,6 +96,10 @@ export async function exportPdf(state, today, { includeJournal = true, includeLo
   line('Morning Watch (best streak / held rate)', `${state.watchBest?.morning ?? 0} days / ${ms.rate ?? '-'}%`)
   line('Evening Watch (best streak / held rate)', `${state.watchBest?.evening ?? 0} days / ${es.rate ?? '-'}%`)
   line('Full-Day streak', `${fullDayStreak(state, today)} days`)
+  const mi = masteryInfo(state.cleanDays)
+  if (state.level === LEVELS.length - 1) line('Mastery level', mi.current ? `${mi.current.tag} · ${mi.current.name}` : 'Not yet (7 clean days for Level 7)')
+  line('Focus Forge time', `${Math.round((state.focusLog ?? []).reduce((a, f) => a + f.minutes, 0) / 6) / 10} hours`)
+  if (state.faith) line('Faith / worldview', faithById(state.faith).label)
   if (state.hardLock) line('Hard Lock', `Active since ${state.hardLockSince}`)
 
   const fmt = (s) => [

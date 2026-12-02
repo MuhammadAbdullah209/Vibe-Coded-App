@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { LEVELS, MAX_LEVEL, contentById } from '../data/levels'
+import { LEVELS, MASTERY, MAX_LEVEL, contentById } from '../data/levels'
 import { BADGES, RARITY } from '../data/badges'
 import { bossById } from '../data/bosses'
 import { ALL_QUESTS_BONUS_XP } from '../data/quests'
@@ -12,7 +12,8 @@ import { Confetti } from './ui'
 export default function EventModal({ event, onClose, soundOn }) {
   useEffect(() => {
     if (!event || !soundOn) return
-    if (event.type === 'levelup') sfx.levelUp()
+    if (event.type === 'levelup' || event.type === 'mastery') sfx.levelUp()
+    else if (event.type === 'focus') sfx.success()
     else if (event.type === 'badge' || event.type === 'boss') sfx.badge()
     else if (event.type === 'watch') (event.held ? sfx.success : sfx.soft)()
     else if (event.type === 'allquests' || (event.type === 'checkin' && event.entry.outcome === 'success')) sfx.success()
@@ -55,6 +56,36 @@ export default function EventModal({ event, onClose, soundOn }) {
           </div>
         </div>
         <p className="mt-3 text-sm text-slate-400">Your avatar evolved. {to.description}</p>
+      </>
+    )
+  } else if (event.type === 'mastery') {
+    const m = MASTERY[event.tier]
+    celebrate = true
+    accent = m.color
+    body = (
+      <>
+        <div className="font-display text-xs font-bold tracking-[0.4em] text-amber-300">MASTERY UNLOCKED</div>
+        <div className="relative my-6 flex justify-center">
+          <div className="light-rays" />
+          <BadgeIcon design={m.design} size={160} rarity={event.tier >= 4 ? 'mythic' : 'legendary'} className="anim-pop" />
+        </div>
+        <div className="font-display text-sm font-bold tracking-[0.3em]" style={{ color: m.color }}>{m.tag}</div>
+        <h2 className="font-display text-3xl font-black text-white">{m.name}</h2>
+        <p className="mt-2 text-sm text-slate-300">{m.perk}</p>
+        <div className="mt-3 font-display text-xl font-black text-amber-300">+200 XP</div>
+      </>
+    )
+  } else if (event.type === 'focus') {
+    accent = '#22d3ee'
+    celebrate = true
+    body = (
+      <>
+        <div className="font-display text-xs font-bold tracking-[0.4em] text-cyan-300">FOCUS SESSION COMPLETE</div>
+        <div className="my-4 text-7xl anim-pop">🔥</div>
+        <h2 className="font-display text-3xl font-black text-white">{event.minutes} minutes forged</h2>
+        {event.task && <p className="mt-1 text-sm text-slate-400">“{event.task}”</p>}
+        <p className="mt-2 text-sm text-slate-300">That’s time invested in your future instead of a screen. This is how you move forward.</p>
+        <div className="mt-3 font-display text-xl font-black text-amber-300">+{event.xp} XP</div>
       </>
     )
   } else if (event.type === 'badge') {

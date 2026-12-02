@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { LEVELS, MAX_LEVEL, contentById } from '../data/levels'
+import { LEVELS, MAX_LEVEL, contentById, masteryInfo, rankTitle } from '../data/levels'
 import { BADGES } from '../data/badges'
 import { getDailyQuests, ALL_QUESTS_BONUS_XP } from '../data/quests'
 import { BOSSES, bossById, pickBosses } from '../data/bosses'
@@ -10,7 +10,7 @@ export { dateKey, shiftDays } from './dates'
 
 const STORAGE_KEY = 'control-quest-v1'
 
-export const XP = { watch: 20, checkIn: 50, success: 30, belowLevel: 25, urge: 30, levelUp: 150, journal: 15, reflect: 20 }
+export const XP = { mastery: 200, focusBonus: 10, watch: 20, checkIn: 50, success: 30, belowLevel: 25, urge: 30, levelUp: 150, journal: 15, reflect: 20 }
 export const XP_PER_RANK = 250
 
 const DEFAULT_REMINDERS = { enabled: false, morning: '08:00', evening: '21:30', streak: true, danger: true }
@@ -64,6 +64,15 @@ const DEFAULT_STATE = {
   sound: true,
   partner: { name: '', phone: '' },
   dayOffset: 0,
+  // faith / worldview (drives verses vs. quotes)
+  faith: null,
+  // mastery (levels after Clean Mode)
+  masteryBest: -1,
+  // productive focus sessions
+  focus: null, // active: { startedAt, minutes, task }
+  focusLog: [], // { date, minutes, task }
+  // "How it works" chapters read
+  learnRead: [],
 }
 
 const realToday = (offset) => shiftDays(dateKey(), offset || 0)
@@ -252,10 +261,11 @@ export function useGame() {
   }, [state.started, state.bossWeek?.week, week, update])
 
   const startJourney = useCallback(
-    ({ name, level }) =>
+    ({ name, level, faith }) =>
       update((s, t) => ({
         ...DEFAULT_STATE,
         sound: s.sound,
+        faith: faith ?? null,
         started: true,
         name: name.trim(),
         startedAt: t,
@@ -294,6 +304,18 @@ export function useGame() {
         let level = s.level
         let cleanDays = s.level === MAX_LEVEL ? (success ? s.cleanDays + 1 : breach ? 0 : s.cleanDays) : s.cleanDays
 
+        // Mastery levels (7–12) after Clean Mode
+        let masteryBest = s.masteryBest ?? -1
+        if (s.level === MAX_LEVEL) {
+          const before = masteryInfo(s.cleanDays).tier
+          const after = masteryInfo(cleanDays).tier
+          if (after > before) {
+            xpGain += XP.mastery
+            ev.push({ type: 'mastery', tier: after })
+            masteryBest = Math.max(masteryBest, after)
+          }
+        }
+
         if (success && level < MAX_LEVEL && progressDays >= lvl.daysToAdvance) {
           level += 1
           progressDays = 0
@@ -315,6 +337,7 @@ export function useGame() {
           level,
           maxLevel: Math.max(s.maxLevel, level),
           cleanDays,
+          masteryBest,
           xp: s.xp + xpGain,
           hardcoreDays: c.id === 'hardcore' ? s.hardcoreDays + 1 : 0,
           overLevelDays: withinLevel ? 0 : s.overLevelDays + 1,
@@ -377,12 +400,13 @@ export function useGame() {
   )
 
   const recordUrge = useCallback(
-    (won) =>
+    (won, extra = {}) =>
       update((s, t) => ({
         ...s,
         urgesTotal: s.urgesTotal + 1,
         urgesDefeated: s.urgesDefeated + (won ? 1 : 0),
-        urgeLog: [...s.urgeLog, { ts: Date.now(), date: t, hour: new Date().getHours(), won }],
+        // extra: { before, after } urge strength 1–10
+        urgeLog: [...s.urgeLog, { ts: Date.now(), date: t, hour: new Date().getHours(), won, ...extra }],
         xp: s.xp + (won ? XP.urge : 0),
       })),
     [update],
@@ -408,6 +432,31 @@ export function useGame() {
           xp: s.xp + (held ? XP.watch : 0),
         }
       }),
+    [update],
+  )
+
+  // ---- focus sessions (productive XP) ----
+  const startFocus = useCallback(
+    (minutes, task) => update((s) => (s.focus ? s : { ...s, focus: { startedAt: Date.now(), minutes, task: (task || '').trim().slice(0, 60) } })),
+    [update],
+  )
+  const cancelFocus = useCallback(() => update((s) => (s.focus ? { ...s, focus: null } : s)), [update])
+  // Only claimable once the full time has really passed
+  const completeFocus = useCallback(
+    () =>
+      update((s, t, ev) => {
+        const f = s.focus
+        if (!f || Date.now() < f.startedAt + f.minutes * 60000) return s
+        const xp = f.minutes + XP.focusBonus
+        ev.push({ type: 'focus', minutes: f.minutes, xp, task: f.task })
+        return { ...s, focus: null, xp: s.xp + xp, focusLog: [...(s.focusLog ?? []), { date: t, minutes: f.minutes, task: f.task }] }
+      }),
+    [update],
+  )
+
+  const setFaith = useCallback((faith) => update((s) => ({ ...s, faith })), [update])
+  const markLearned = useCallback(
+    (id) => update((s) => ((s.learnRead ?? []).includes(id) ? s : { ...s, learnRead: [...(s.learnRead ?? []), id], xp: s.xp + 10 })),
     [update],
   )
 
@@ -498,7 +547,9 @@ export function useGame() {
       todayEntry: state.history.find((h) => h.date === today) ?? null,
       quests: getDailyQuests(state.level, today),
       questsDone: state.questLog[today] ?? [],
-      rank: rankFromXp(state.xp),
+      rank: { ...rankFromXp(state.xp), title: rankTitle(rankFromXp(state.xp).rank) },
+      mastery: masteryInfo(state.cleanDays),
+      focusToday: (state.focusLog ?? []).filter((f) => f.date === today).reduce((a, f) => a + f.minutes, 0),
       progress: levelProgress(state),
       meters: meters(state),
       suggestion: getSuggestion(state, checkedToday),
@@ -543,6 +594,11 @@ export function useGame() {
       toggleQuest,
       recordUrge,
       logWatch,
+      startFocus,
+      cancelFocus,
+      completeFocus,
+      setFaith,
+      markLearned,
       saveJournal,
       toggleJournalLock,
       setJournalPin,

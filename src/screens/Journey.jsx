@@ -1,5 +1,5 @@
 import { Check, Lock } from 'lucide-react'
-import { LEVELS, MAX_LEVEL } from '../data/levels'
+import { LEVELS, MAX_LEVEL, MASTERY } from '../data/levels'
 import BadgeIcon from '../components/BadgeIcon'
 import Avatar from '../components/Avatar'
 import { ProgressBar } from '../components/ui'
@@ -203,6 +203,47 @@ export default function Journey({ game }) {
                 </div>
               )}
               {status === 'locked' && <div className="mt-2 text-[11px] text-slate-600">Unlock: {LEVELS[i - 1].daysToAdvance} successful days at {LEVELS[i - 1].name}</div>}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Mastery levels beyond the summit */}
+      <div className="space-y-3">
+        <div>
+          <h2 className="font-display text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Beyond the summit · Mastery</h2>
+          <p className="mt-1 text-xs text-slate-500">Reaching Clean Mode isn’t the end. Unlock 6 Mastery levels by stacking clean days in Clean Mode — a breach resets the count, so guard them.</p>
+        </div>
+        {MASTERY.map((m, i) => {
+          const atSummit = L >= MAX_LEVEL
+          const status = atSummit && game.mastery.tier >= i ? 'done' : atSummit && game.mastery.tier + 1 === i ? 'current' : 'locked'
+          const prevDays = i === 0 ? 0 : MASTERY[i - 1].days
+          return (
+            <div
+              key={m.name}
+              className={`rounded-2xl border p-4 ${status === 'current' ? 'bg-white/[0.07]' : 'border-white/5 bg-white/[0.02]'}`}
+              style={status !== 'locked' ? { borderColor: `${m.color}66` } : undefined}
+            >
+              <div className="flex items-center gap-3">
+                <BadgeIcon design={m.design} size={44} rarity={i >= 4 ? 'mythic' : i >= 2 ? 'legendary' : 'epic'} locked={status === 'locked'} glow={false} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-display text-[9px] font-bold tracking-[0.2em]" style={{ color: status === 'locked' ? '#64748b' : m.color }}>{m.tag}</span>
+                    {status === 'done' && <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-400">Unlocked</span>}
+                    {status === 'current' && <span className="rounded-full px-1.5 text-[9px] font-bold uppercase tracking-widest" style={{ background: `${m.color}30`, color: m.color }}>Next</span>}
+                  </div>
+                  <div className={`font-semibold ${status === 'locked' ? 'text-slate-500' : 'text-white'}`}>{m.name}</div>
+                  <div className="text-xs text-slate-400">{m.days} clean days in Clean Mode</div>
+                </div>
+                {status === 'locked' && <Lock size={14} className="text-slate-600" />}
+                {status === 'done' && <Check size={16} className="text-emerald-400" />}
+              </div>
+              {status === 'current' && (
+                <div className="mt-3">
+                  <ProgressBar pct={((state.cleanDays - prevDays) / (m.days - prevDays)) * 100} color={m.color} color2="#ffffff" />
+                  <div className="mt-1.5 text-[11px] text-slate-400">{state.cleanDays}/{m.days} clean days · {m.perk}</div>
+                </div>
+              )}
             </div>
           )
         })}

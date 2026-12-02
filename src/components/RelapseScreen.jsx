@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import { LEVELS } from '../data/levels'
 import Avatar from './Avatar'
+import { VerseCard } from './FaithCard'
+import { verseFor } from '../data/faith'
 
 export const TRIGGERS = [
   { id: 'boredom', label: 'Boredom', icon: '🥱' },
@@ -40,7 +42,7 @@ const BASE_PLAN = [
   'Next 48h: Use the SOS button at the very first sign of an urge.',
 ]
 
-export default function RelapseScreen({ event, level, onDone }) {
+export default function RelapseScreen({ event, level, onDone, faith }) {
   const [step, setStep] = useState(0)
   const [triggers, setTriggers] = useState([])
   const [choice, setChoice] = useState('stay')
@@ -83,6 +85,7 @@ export default function RelapseScreen({ event, level, onDone }) {
               exactly what someone in recovery does.
             </p>
             <p className="mt-3 text-sm text-slate-400">Take a slow breath. Let’s turn this into a lesson, not a spiral.</p>
+            <VerseCard faith={faith} verse={verseFor(faith, 'mercy', event.entry?.date ?? 'x')} label="Hope after a fall" className="mt-5 w-full text-left" compact />
             {event.hardLock && (
               <p className="mt-3 rounded-2xl bg-cyan-400/10 p-3 text-xs text-cyan-200">Hard Lock was breached. Your Clean Mode day count resets, but your stage stays unless you choose otherwise.</p>
             )}

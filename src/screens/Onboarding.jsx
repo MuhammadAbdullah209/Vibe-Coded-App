@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { ArrowRight, ChevronLeft, Shield, Sparkles, Swords, Trophy } from 'lucide-react'
-import { LEVELS } from '../data/levels'
+import { ArrowRight, BookHeart, ChevronLeft, Shield, Sparkles, Swords, Trophy } from 'lucide-react'
+import { LEVELS, TOTAL_LEVELS } from '../data/levels'
+import { FAITHS } from '../data/faith'
 import BadgeIcon from '../components/BadgeIcon'
 
 export default function Onboarding({ onStart }) {
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
   const [level, setLevel] = useState(0)
+  const [faith, setFaith] = useState(null)
 
   return (
     <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8 pt-10">
@@ -20,7 +22,7 @@ export default function Onboarding({ onStart }) {
       )}
 
       <div className="mb-6 flex gap-1.5">
-        {[0, 1, 2].map((i) => (
+        {[0, 1, 2, 3].map((i) => (
           <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= step ? 'bg-cyan-400' : 'bg-white/10'}`} />
         ))}
       </div>
@@ -43,7 +45,8 @@ export default function Onboarding({ onStart }) {
 
           <div className="mt-8 grid gap-3">
             {[
-              { icon: Swords, title: '6 stages to master', text: 'Step down from hardcore to Clean Mode — gradually.' },
+              { icon: Swords, title: `${TOTAL_LEVELS} levels to master`, text: 'Step down to Clean Mode, then climb 6 Mastery levels.' },
+              { icon: BookHeart, title: 'Faith-aware motivation', text: 'Verses from your religion — or quotes if you’re not religious.' },
               { icon: Sparkles, title: 'Daily quests & XP', text: 'Small tasks that build real discipline.' },
               { icon: Trophy, title: 'Earn rare badges', text: 'Bronze to Diamond, plus legendary streaks.' },
               { icon: Shield, title: '100% private', text: 'Everything is saved only on this device.' },
@@ -106,6 +109,42 @@ export default function Onboarding({ onStart }) {
 
       {step === 2 && (
         <div key="s2" className="anim-fade-up flex flex-1 flex-col">
+          <h2 className="font-display text-2xl font-bold text-white">What is your faith?</h2>
+          <p className="mt-2 text-sm text-slate-400">
+            We’ll strengthen you with verses from your own scripture. Not religious? You’ll get motivational quotes instead. You can change this anytime.
+          </p>
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            {FAITHS.map((f) => {
+              const active = faith === f.id
+              return (
+                <button
+                  key={f.id}
+                  onClick={() => setFaith(f.id)}
+                  className={`flex items-center gap-2.5 rounded-2xl border p-3 text-left transition ${active ? 'bg-white/10' : 'border-white/5 bg-white/[0.03] hover:bg-white/[0.06]'}`}
+                  style={active ? { borderColor: f.color, boxShadow: `0 0 22px -6px ${f.color}` } : undefined}
+                >
+                  <span className="text-2xl">{f.icon}</span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold leading-tight text-white">{f.label}</span>
+                    <span className="block truncate text-[10px] text-slate-500">{f.source}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <button
+            disabled={!faith}
+            onClick={() => setStep(3)}
+            className="btn-primary mt-auto flex items-center justify-center gap-2 rounded-2xl py-4 font-display font-bold tracking-wider text-white transition active:scale-[0.98] disabled:opacity-40"
+            style={{ marginTop: 28 }}
+          >
+            CONTINUE <ArrowRight size={18} />
+          </button>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div key="s3" className="anim-fade-up flex flex-1 flex-col">
           <h2 className="font-display text-2xl font-bold text-white">Where are you right now?</h2>
           <p className="mt-2 text-sm text-slate-400">
             Be honest — there’s no shame here. Picking your true starting point makes the game work for you.
@@ -141,7 +180,7 @@ export default function Onboarding({ onStart }) {
             })}
           </div>
           <button
-            onClick={() => onStart({ name, level })}
+            onClick={() => onStart({ name, level, faith })}
             className="btn-gold mt-6 flex items-center justify-center gap-2 rounded-2xl py-4 font-display font-bold tracking-wider text-amber-950 transition active:scale-[0.98]"
           >
             START MY JOURNEY <Sparkles size={18} />

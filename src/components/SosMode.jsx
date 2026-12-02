@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, MessageSquare, Phone, Volume2, VolumeX, X, Lock } from 'lucide-react'
 import { sfx, speak, stopSpeaking } from '../game/sound'
+import { PRACTICE, faithById, isSecular, verseFor } from '../data/faith'
+import { VerseCard } from './FaithCard'
 
 const BREATH_SECONDS = 60
 const PHASES = [
@@ -14,7 +16,75 @@ const CHALLENGES = [
   { id: 'pushups', icon: '💪', title: '10 Push-ups', reps: 10, text: 'Drop and burn the energy.' },
   { id: 'squats', icon: '🦵', title: '20 Squats', reps: 20, text: 'Blood out of your head, into your legs.' },
   { id: 'face', icon: '💧', title: 'Cold water face wash', reps: 0, text: 'Splash cold water 3 times. It resets your nervous system.' },
+  { id: 'jacks', icon: '🤸', title: '30 Jumping jacks', reps: 30, text: 'Get your heart rate up — the urge can’t keep up.' },
+  { id: 'leave', icon: '🚪', title: 'Leave the room', reps: 0, text: 'Go where other people are, or step outside. Change the scene.' },
+  { id: 'ground', icon: '🖐️', title: '5-4-3-2-1 grounding', reps: 0, text: 'Name 5 things you see, 4 you hear, 3 you feel, 2 you smell, 1 you taste.' },
 ]
+
+const TAPE = [
+  { q: 'If you give in, in 20 minutes you’ll feel…', a: 'Empty, tired, guilty. Streak gone. The same urge back tomorrow — stronger.', color: '#ef4444' },
+  { q: 'If you win, in 20 minutes you’ll feel…', a: 'Proud, clear-headed, in control. +30 XP and your brain one step rewired.', color: '#4ade80' },
+]
+
+// Schulte grid: tap 1→16 in order. Pulls the brain into focused attention.
+function FocusGrid({ onWin, soundOn }) {
+  const [nums, setNums] = useState(() => [...Array(16)].map((_, i) => i + 1).sort(() => Math.random() - 0.5))
+  const [next, setNext] = useState(1)
+  const [start, setStart] = useState(null)
+  const [time, setTime] = useState(null)
+  const [miss, setMiss] = useState(null)
+  const tap = (n) => {
+    if (time !== null) return
+    if (n !== next) {
+      setMiss(n)
+      setTimeout(() => setMiss(null), 250)
+      return
+    }
+    if (soundOn) sfx.tick()
+    if (n === 1) setStart(Date.now())
+    if (n === 16) {
+      const t = ((Date.now() - (start ?? Date.now())) / 1000).toFixed(1)
+      setTime(t)
+      onWin()
+    }
+    setNext(n + 1)
+  }
+  const reset = () => {
+    setNums([...nums].sort(() => Math.random() - 0.5))
+    setNext(1)
+    setStart(null)
+    setTime(null)
+  }
+  return (
+    <div className="rounded-3xl border border-cyan-400/25 bg-cyan-400/[0.05] p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="font-semibold text-white">🧩 Focus Grid</div>
+          <div className="text-xs text-slate-400">Tap 1 → 16 in order, as fast as you can.</div>
+        </div>
+        <span className="font-display text-sm font-bold text-cyan-300">{time ? `${time}s` : `Find ${next}`}</span>
+      </div>
+      <div className="mt-3 grid grid-cols-4 gap-1.5">
+        {nums.map((n) => (
+          <button
+            key={n}
+            onClick={() => tap(n)}
+            className={`aspect-square rounded-xl font-display text-lg font-black transition active:scale-90 ${
+              n < next ? 'bg-emerald-400/15 text-emerald-300/40' : miss === n ? 'bg-red-500/40 text-white' : 'bg-white/10 text-white'
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      {time && (
+        <button onClick={reset} className="mt-3 w-full rounded-xl bg-white/10 py-2 text-xs font-semibold text-slate-200">
+          Done in {time}s — play again to beat it
+        </button>
+      )}
+    </div>
+  )
+}
 
 const LINES = [
   'This feeling is temporary. It will pass whether you act on it or not.',
@@ -25,8 +95,11 @@ const LINES = [
   'Stand up. Change the room. Change the moment.',
 ]
 
-export default function SosMode({ open, onClose, onResult, reasons = [], partner, hardLock, streak, soundOn }) {
-  const [phase, setPhase] = useState('breathe')
+export default function SosMode({ open, onClose, onResult, reasons = [], partner, hardLock, streak, soundOn, faith }) {
+  const [phase, setPhase] = useState('rate')
+  const [before, setBefore] = useState(null)
+  const [after, setAfter] = useState(null)
+  const [seed, setSeed] = useState(0)
   const [tick, setTick] = useState(0)
   const [reps, setReps] = useState({})
   const [done, setDone] = useState([])
@@ -37,7 +110,10 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
 
   useEffect(() => {
     if (!open) return
-    setPhase('breathe')
+    setPhase('rate')
+    setBefore(null)
+    setAfter(null)
+    setSeed(Date.now())
     setTick(0)
     setReps({})
     setDone([])
@@ -78,7 +154,9 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
   const breathPhase = PHASES[Math.floor(tick / 4) % 4]
   const count = 4 - (tick % 4)
   const pct = Math.min(tick / BREATH_SECONDS, 1)
-  const steps = ['breathe', 'challenge', 'motivation', 'result']
+  const steps = ['rate', 'breathe', 'challenge', 'motivation', 'result']
+  const f = faithById(faith)
+  const verse = verseFor(faith, 'urge', seed)
   const stepIdx = steps.indexOf(phase)
 
   const toggleSpeak = () => {
@@ -91,6 +169,7 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
       'Listen. This urge is a wave, and you are going to ride it out.',
       ...LINES.slice(0, 3),
       ...(reasons.length ? ['Remember why you started.', ...reasons] : []),
+      ...(verse ? [isSecular(faith) ? 'Remember these words.' : 'Remember the words of your faith.', verse.text] : []),
       'Take one more slow breath. You are in control.',
     ].join(' ')
     if (speak(script)) setSpeaking(true)
@@ -98,7 +177,7 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
 
   const answer = (won) => {
     setResult(won ? 'won' : 'lost')
-    onResult(won)
+    onResult(won, { before, after })
     stopSpeaking()
     if (soundOn) (won ? sfx.success : sfx.soft)()
   }
@@ -131,6 +210,24 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
           <div className="mb-4 flex items-center gap-2 rounded-2xl border border-cyan-400/30 bg-cyan-400/10 p-3 text-xs text-cyan-100">
             <Lock size={16} className="shrink-0 text-cyan-300" />
             Hard Lock is active. You have protected a {streak}-day streak — don’t trade it for a few minutes.
+          </div>
+        )}
+
+        {/* ---------- 0. Rate the urge ---------- */}
+        {!result && phase === 'rate' && (
+          <div key="r0" className="anim-fade-up flex flex-col items-center text-center">
+            <div className="mt-4 text-6xl">🌊</div>
+            <h2 className="mt-3 font-display text-2xl font-black text-white">How strong is the urge?</h2>
+            <p className="mt-1 text-sm text-slate-400">Rate it honestly. At the end we’ll measure it again — watch it shrink.</p>
+            <UrgeScale value={before} onPick={(n) => { setBefore(n); if (soundOn) sfx.tick() }} />
+            <button
+              disabled={!before}
+              onClick={() => setPhase('breathe')}
+              className="btn-primary mt-6 w-full rounded-2xl py-4 font-display font-bold tracking-wider text-white disabled:opacity-40"
+            >
+              START THE RESET
+            </button>
+            <p className="mt-4 text-xs text-slate-500">An urge is a wave. It peaks and falls within ~15–20 minutes if you don’t feed it.</p>
           </div>
         )}
 
@@ -228,6 +325,9 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
                 )
               })}
             </div>
+            <div className="mt-5">
+              <FocusGrid soundOn={soundOn} onWin={() => setDone((d) => (d.includes('grid') ? d : [...d, 'grid']))} />
+            </div>
             <button
               onClick={() => setPhase('motivation')}
               className="btn-primary mt-6 w-full rounded-2xl py-4 font-display font-bold tracking-wider text-white disabled:opacity-40"
@@ -252,6 +352,25 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
                 {speaking ? <VolumeX size={16} /> : <Volume2 size={16} />}
                 {speaking ? 'Stop audio' : 'Play motivational audio'}
               </button>
+            </div>
+
+            {verse && (
+              <div className="mt-4">
+                <VerseCard faith={faith} verse={verse} label={isSecular(faith) ? 'Words for this moment' : `${f.label} · for this moment`} onShuffle={() => setSeed(Date.now())} />
+                <div className="mt-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs leading-relaxed text-slate-300">
+                  <b className="text-white">Do this now:</b> {PRACTICE[f.id] ?? PRACTICE.none}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4 grid gap-2">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Play the tape forward</div>
+              {TAPE.map((t) => (
+                <div key={t.q} className="rounded-2xl border p-3" style={{ borderColor: `${t.color}40`, background: `${t.color}0d` }}>
+                  <div className="text-xs text-slate-400">{t.q}</div>
+                  <div className="mt-0.5 text-sm font-semibold" style={{ color: t.color }}>{t.a}</div>
+                </div>
+              ))}
             </div>
 
             {reasons.length > 0 && (
@@ -295,7 +414,14 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
         {!result && phase === 'result' && (
           <div key="r" className="anim-fade-up flex flex-col items-center pt-10 text-center">
             <div className="text-6xl">⚔️</div>
-            <h2 className="mt-4 font-display text-2xl font-black text-white">Did you successfully control the urge?</h2>
+            <h2 className="mt-4 font-display text-xl font-black text-white">How strong is it now?</h2>
+            <UrgeScale value={after} onPick={(n) => { setAfter(n); if (soundOn) sfx.tick() }} />
+            {before && after && (
+              <p className="mt-3 text-sm font-semibold" style={{ color: after < before ? '#4ade80' : '#fbbf24' }}>
+                {after < before ? `Urge dropped ${before} → ${after}. The wave is breaking. 🌊` : `Still ${after}/10 — that’s okay. Keep moving; it will fall.`}
+              </p>
+            )}
+            <h2 className="mt-6 font-display text-2xl font-black text-white">Did you successfully control the urge?</h2>
             <p className="mt-2 text-sm text-slate-400">Be honest. Both answers help you learn your patterns.</p>
             <button onClick={() => answer(true)} className="btn-gold mt-8 w-full rounded-2xl py-4 font-display font-black tracking-wider text-amber-950">
               YES — I CONTROLLED IT
@@ -312,7 +438,7 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
             <h2 className="mt-4 font-display text-3xl font-black text-white">{result === 'won' ? 'URGE DEFEATED!' : 'It’s okay.'}</h2>
             <p className="mt-3 text-slate-300">
               {result === 'won'
-                ? '+30 XP. Every urge you beat trains your brain to need it less.'
+                ? `+30 XP.${before && after && after < before ? ` Urge cut from ${before} to ${after}.` : ''} Every urge you beat trains your brain to need it less.`
                 : 'One moment doesn’t define you. Log it honestly tonight — you’ll get a recovery plan, not a lecture.'}
             </p>
             <button onClick={onClose} className="btn-primary mt-8 w-full rounded-2xl py-4 font-display font-bold tracking-wider text-white">
@@ -321,6 +447,27 @@ export default function SosMode({ open, onClose, onResult, reasons = [], partner
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+function UrgeScale({ value, onPick }) {
+  return (
+    <div className="mt-5 grid w-full grid-cols-5 gap-2">
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+        const hue = 160 - n * 16
+        const active = value === n
+        return (
+          <button
+            key={n}
+            onClick={() => onPick(n)}
+            className={`rounded-2xl py-3 font-display text-lg font-black transition active:scale-90 ${active ? 'text-white' : 'text-slate-300'}`}
+            style={{ background: active ? `hsl(${hue} 80% 45%)` : `hsl(${hue} 70% 50% / 0.12)`, boxShadow: active ? `0 0 18px hsl(${hue} 80% 50% / 0.6)` : undefined }}
+          >
+            {n}
+          </button>
+        )
+      })}
     </div>
   )
 }

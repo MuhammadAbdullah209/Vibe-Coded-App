@@ -1,9 +1,12 @@
-import { Award, BarChart3, BookOpen, ChevronRight, Eye, Flame, Lightbulb, Moon, ShieldCheck, Skull, Sparkles, Swords, Target, Trophy, Zap, HeartHandshake } from 'lucide-react'
+import { Award, BarChart3, BookOpen, Brain, ChevronRight, Eye, Flame, Lightbulb, Moon, ShieldCheck, Skull, Sparkles, Swords, Target, Trophy, Zap, HeartHandshake } from 'lucide-react'
 import Avatar, { avatarTitle } from '../components/Avatar'
 import { WisdomCard } from './Wisdom'
 import { HardLockCard } from './Me'
 import { tipOfTheDay } from '../data/wisdom'
 import DayWatches from '../components/DayWatches'
+import FocusForge from '../components/FocusForge'
+import { VerseCard, FaithPicker } from '../components/FaithCard'
+import { verseOfTheDay } from '../data/faith'
 import { useState } from 'react'
 import { LEVELS, MAX_LEVEL, contentById } from '../data/levels'
 import { BADGES } from '../data/badges'
@@ -20,7 +23,8 @@ const TONES = {
 
 export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
   const [tipOpen, setTipOpen] = useState(false)
-  const { bosses, watches, fullDayStreak, state, meters, progress, suggestion, quests, questsDone, checkedToday, todayEntry, today } = game
+  const [faithOpen, setFaithOpen] = useState(false)
+  const { mastery, focusToday, bosses, watches, fullDayStreak, state, meters, progress, suggestion, quests, questsDone, checkedToday, todayEntry, today } = game
   const lvl = LEVELS[state.level]
   const next = LEVELS[Math.min(state.level + 1, MAX_LEVEL)]
   const tone = TONES[suggestion.tone] ?? TONES.info
@@ -80,13 +84,37 @@ export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
               <ProgressBar pct={progress.pct} color={lvl.color} color2={next.color} height={10} />
               <p className="mt-2 text-[11px] text-slate-500">🎯 {lvl.goal}</p>
             </>
+          ) : mastery.next ? (
+            <>
+              <div className="mb-1.5 flex justify-between text-xs">
+                <span className="text-slate-400">
+                  {mastery.current ? <span className="font-semibold" style={{ color: mastery.current.color }}>{mastery.current.tag} {mastery.current.name} · </span> : null}
+                  Next: <span className="font-semibold text-white">{mastery.next.tag} {mastery.next.name}</span>
+                </span>
+                <span className="font-display font-bold text-cyan-300">{state.cleanDays}/{mastery.next.days}</span>
+              </div>
+              <ProgressBar pct={mastery.pct} color={mastery.current?.color ?? lvl.color} color2={mastery.next.color} height={10} />
+              <p className="mt-2 text-[11px] text-slate-500">💎 Mastery: stack clean days in Clean Mode to climb to Level 12.</p>
+            </>
           ) : (
-            <div className="rounded-xl bg-cyan-400/10 p-3 text-center text-sm text-cyan-200">
-              💎 {state.cleanDays} clean day{state.cleanDays === 1 ? '' : 's'} in Clean Mode — maintain your freedom.
+            <div className="rounded-xl bg-pink-400/10 p-3 text-center text-sm text-pink-200">
+              🕊️ LEVEL 12 · Free Soul — {state.cleanDays} clean days. You are free.
             </div>
           )}
         </div>
       </button>
+
+      {/* Verse / quote of the day */}
+      {state.faith ? (
+        <VerseCard faith={state.faith} verse={verseOfTheDay(state.faith, today)} compact className="anim-fade-up" />
+      ) : (
+        <button onClick={() => setFaithOpen(true)} className="anim-fade-up w-full rounded-3xl border border-purple-400/30 bg-purple-500/10 p-4 text-left">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-purple-300">New · Faith & inspiration</div>
+          <div className="mt-1 font-semibold text-white">Get a daily verse from your religion</div>
+          <div className="text-xs text-slate-400">Or motivational quotes if you’re not religious. Tap to choose.</div>
+        </button>
+      )}
+      <FaithPicker open={faithOpen} value={state.faith} onClose={() => setFaithOpen(false)} onPick={actions.setFaith} />
 
       {/* Meters */}
       <div className="glass anim-fade-up space-y-4 rounded-3xl p-5" style={{ animationDelay: '120ms' }}>
@@ -95,12 +123,13 @@ export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
       </div>
 
       {/* Quick tiles */}
-      <div className="anim-fade-up grid grid-cols-4 gap-2" style={{ animationDelay: '150ms' }}>
+      <div className="anim-fade-up grid grid-cols-5 gap-2" style={{ animationDelay: '150ms' }}>
         {[
           { id: 'stats', label: 'Stats', icon: BarChart3, color: '#22d3ee' },
           { id: 'journal', label: 'Journal', icon: BookOpen, color: '#f472b6' },
           { id: 'hall', label: 'Trophies', icon: Award, color: '#fbbf24' },
           { id: 'wisdom', label: 'Wisdom', icon: Lightbulb, color: '#a78bfa' },
+          { id: 'learn', label: 'Learn', icon: Brain, color: '#4ade80' },
         ].map(({ id, label, icon: Icon, color }) => (
           <button key={id} onClick={() => goTo(id)} className="glass flex flex-col items-center gap-1.5 rounded-2xl py-3 transition active:scale-95">
             <span className="rounded-xl p-2" style={{ background: `${color}1f`, color }}>
@@ -119,6 +148,8 @@ export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
       </div>
 
       <DayWatches watches={watches} fullDayStreak={fullDayStreak} onLog={actions.logWatch} />
+
+      <FocusForge focus={state.focus} focusToday={focusToday} onStart={actions.startFocus} onCancel={actions.cancelFocus} onComplete={actions.completeFocus} />
 
       {/* Smart suggestion */}
       <div
@@ -143,7 +174,7 @@ export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
         </div>
       </div>
 
-      {state.level === 5 && <HardLockCard state={state} actions={actions} />}
+      {state.level === MAX_LEVEL && <HardLockCard state={state} actions={actions} />}
 
       {/* Urge button */}
       <button

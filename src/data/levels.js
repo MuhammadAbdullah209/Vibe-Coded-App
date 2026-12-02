@@ -119,3 +119,32 @@ export const LEVELS = [
 ]
 
 export const MAX_LEVEL = LEVELS.length - 1
+
+// ---- Mastery levels: the climb continues after Clean Mode ----
+// Unlocked by consecutive clean days in Clean Mode (state.cleanDays). A breach resets cleanDays,
+// so mastery has to be protected, not just reached once.
+export const MASTERY = [
+  { index: 6, tag: 'LEVEL 7', name: 'Iron Will', days: 7, color: '#94a3b8', perk: 'One full clean week. The cravings are getting quieter.', design: { shape: 'shield', colors: ['#f1f5f9', '#64748b', '#0f172a'], accent: '#cbd5e1', emblem: 'shield' } },
+  { index: 7, tag: 'LEVEL 8', name: 'Steel Guardian', days: 21, color: '#38bdf8', perk: 'Three weeks. New habits are now forming real pathways.', design: { shape: 'wingshield', colors: ['#e0f2fe', '#0284c7', '#082f49'], accent: '#7dd3fc', emblem: 'sword' } },
+  { index: 8, tag: 'LEVEL 9', name: 'Golden Monk', days: 45, color: '#fbbf24', perk: 'Six weeks of stillness. Focus and energy are yours again.', design: { shape: 'medal', colors: ['#fef9c3', '#eab308', '#422006'], accent: '#fde047', emblem: 'sun' } },
+  { index: 9, tag: 'LEVEL 10', name: 'Diamond Mind', days: 90, color: '#67e8f9', perk: '90 days — the classic reboot milestone. Your brain has had time to rewire.', design: { shape: 'gem', colors: ['#ecfeff', '#06b6d4', '#083344'], accent: '#a5f3fc', emblem: 'diamond' } },
+  { index: 10, tag: 'LEVEL 11', name: 'Sage', days: 180, color: '#c084fc', perk: 'Half a year. You now help others by example.', design: { shape: 'star', colors: ['#faf5ff', '#a855f7', '#2e1065'], accent: '#e9d5ff', emblem: 'eye' } },
+  { index: 11, tag: 'LEVEL 12', name: 'Free Soul', days: 365, color: '#f472b6', perk: 'A full year of freedom. This is who you are now.', design: { shape: 'wings', colors: ['#fdf2f8', '#ec4899', '#500724'], accent: '#fbcfe8', emblem: 'crown' } },
+]
+export const TOTAL_LEVELS = LEVELS.length + MASTERY.length
+
+// Current mastery tier (-1 = none yet) and progress toward the next one
+export function masteryInfo(cleanDays = 0) {
+  let tier = -1
+  MASTERY.forEach((m, i) => {
+    if (cleanDays >= m.days) tier = i
+  })
+  const next = MASTERY[tier + 1] ?? null
+  const from = tier >= 0 ? MASTERY[tier].days : 0
+  const pct = next ? Math.min(100, ((cleanDays - from) / (next.days - from)) * 100) : 100
+  return { tier, current: tier >= 0 ? MASTERY[tier] : null, next, pct, left: next ? next.days - cleanDays : 0 }
+}
+
+// ---- XP rank titles ----
+const RANK_TITLES = ['Recruit', 'Initiate', 'Fighter', 'Warrior', 'Knight', 'Champion', 'Guardian', 'Vanguard', 'Hero', 'Paladin', 'Warlord', 'Legend', 'Mythic', 'Immortal']
+export const rankTitle = (rank) => RANK_TITLES[Math.min(Math.floor((rank - 1) / 2), RANK_TITLES.length - 1)]

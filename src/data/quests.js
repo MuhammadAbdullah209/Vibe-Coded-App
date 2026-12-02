@@ -37,6 +37,15 @@ export const QUESTS = [
   { id: 'q-skill', text: 'Spend 30 minutes on a skill or hobby', icon: '🎨', xp: 25, levels: ALL },
   { id: 'q-future', text: 'Visualize your future self in Clean Mode for 2 minutes', icon: '🔮', xp: 20, levels: ALL },
   { id: 'q-help', text: 'Encourage or help someone today', icon: '🤝', xp: 20, levels: [5] },
+
+  // ---- Productive (move your life forward) ----
+  { id: 'q-focus', text: 'Finish one 25-minute Focus Forge session', icon: '⚒️', xp: 30, levels: ALL },
+  { id: 'q-plan', text: 'Write tomorrow’s top 3 tasks before bed', icon: '📝', xp: 20, levels: ALL },
+  { id: 'q-learn', text: 'Learn something new for 20 minutes (course, video, article)', icon: '🎓', xp: 25, levels: ALL },
+  { id: 'q-tidy', text: 'Clean and organize your room', icon: '🧹', xp: 20, levels: ALL },
+  { id: 'q-lesson', text: 'Read one lesson in How It Works', icon: '🧠', xp: 15, levels: ALL },
+  { id: 'q-spirit', text: 'Spend 10 minutes in prayer, scripture or quiet reflection', icon: '🕊️', xp: 20, levels: ALL },
+  { id: 'q-family', text: 'Help someone at home without being asked', icon: '🏡', xp: 20, levels: ALL },
 ]
 
 // Deterministic pseudo random from a string seed
