@@ -1,4 +1,5 @@
 import { shiftDays } from '../game/dates'
+import { bestFullDayRun } from '../game/watches'
 
 // Level badges only count stages reached by progressing in the game (not the starting level).
 const reached = (s, n) => s.maxLevel >= n && s.maxLevel > s.startLevel
@@ -35,6 +36,7 @@ export const RARITY = {
 export const CATEGORIES = {
   journey: 'Journey',
   streak: 'Streaks',
+  watch: 'Day Watches',
   skill: 'Skills',
   boss: 'Boss Hunts',
   rare: 'Rare Feats',
@@ -139,6 +141,33 @@ export const BADGES = [
     description: '180-day no-masturbation streak.',
     design: { shape: 'flame', colors: ['#fef9c3', '#f59e0b', '#451a03'], accent: '#fde047', emblem: 'sun' },
     ...streak(180),
+  },
+
+  // ---------- Day Watches ----------
+  {
+    id: 'dawn-guardian', name: 'Dawn Guardian', category: 'watch', rarity: 'rare',
+    description: '7-day Morning Watch streak.',
+    design: { shape: 'medal', colors: ['#fef3c7', '#f59e0b', '#7c2d12'], accent: '#fcd34d', emblem: 'sun' },
+    check: (s) => (s.watchBest?.morning ?? 0) >= 7, progress: (s) => [Math.min(s.watchBest?.morning ?? 0, 7), 7],
+  },
+  {
+    id: 'night-sentinel', name: 'Night Sentinel', category: 'watch', rarity: 'rare',
+    description: '7-day Evening Watch streak.',
+    design: { shape: 'shield', colors: ['#e0e7ff', '#6366f1', '#1e1b4b'], accent: '#a5b4fc', emblem: 'moon' },
+    check: (s) => (s.watchBest?.evening ?? 0) >= 7, progress: (s) => [Math.min(s.watchBest?.evening ?? 0, 7), 7],
+  },
+  {
+    id: 'sun-and-moon', name: 'Sun & Moon', category: 'watch', rarity: 'epic',
+    description: '30-day streak on both Morning and Evening Watch.',
+    design: { shape: 'star', colors: ['#fdf4ff', '#a855f7', '#3b0764'], accent: '#fcd34d', emblem: 'moon' },
+    check: (s) => Math.min(s.watchBest?.morning ?? 0, s.watchBest?.evening ?? 0) >= 30,
+    progress: (s) => [Math.min(s.watchBest?.morning ?? 0, s.watchBest?.evening ?? 0, 30), 30],
+  },
+  {
+    id: 'around-clock', name: 'Around the Clock', category: 'watch', rarity: 'legendary',
+    description: '14 Full-Days in a row: morning held, evening held, clean night.',
+    design: { shape: 'gem', colors: ['#fefce8', '#eab308', '#1e1b4b'], accent: '#c4b5fd', emblem: 'sun' },
+    check: (s) => bestFullDayRun(s) >= 14, progress: (s) => [Math.min(bestFullDayRun(s), 14), 14],
   },
 
   // ---------- Skills ----------

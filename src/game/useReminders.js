@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { quoteOfTheDay } from '../data/quotes'
+import { watchWindow, watchStreak } from './watches'
 
 const toMin = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number)
@@ -50,6 +51,20 @@ export function useReminders(game, toast) {
       }
       if (r.streak && s.streak >= 2 && !checked && due('streak', toMin(r.evening) - 90)) {
         list.push({ type: 'streak', icon: '🔥', title: `Don’t break your ${s.streak}-day streak`, body: 'The evening is the danger zone. Plan your night now.' })
+      }
+      // Day Watches: nudge before each window closes if it hasn't been logged
+      for (const [type, at, label] of [['morning', toMin('12:30'), 'Morning'], ['evening', toMin(r.evening) - 30, 'Evening']]) {
+        const win = watchWindow(type, t, now)
+        const log = s.watchLog?.[type] ?? {}
+        if (win.open && !log[win.date] && due(`watch-${type}`, at)) {
+          const st = watchStreak(log, win.date)
+          list.push({
+            type: `watch-${type}`,
+            icon: type === 'morning' ? '🌅' : '🌙',
+            title: st > 0 ? `Protect your ${st}-day ${label} streak` : `${label} Watch is open`,
+            body: `Log your ${label} Watch before it closes — every part of the day counts.`,
+          })
+        }
       }
       if (r.danger && dh !== null && due('danger', dh * 60 - 30)) {
         list.push({ type: 'danger', icon: '⚠️', title: 'Danger hour approaching', body: 'Your urges often hit around now. Get active or social — SOS is one tap away.' })

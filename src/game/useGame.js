@@ -4,12 +4,13 @@ import { BADGES } from '../data/badges'
 import { getDailyQuests, ALL_QUESTS_BONUS_XP } from '../data/quests'
 import { BOSSES, bossById, pickBosses } from '../data/bosses'
 import { dateKey, shiftDays, weekStart, weekDays, hashPin } from './dates'
+import { WATCHES, watchWindow, watchStreak, fullDayStreak } from './watches'
 
 export { dateKey, shiftDays } from './dates'
 
 const STORAGE_KEY = 'control-quest-v1'
 
-export const XP = { checkIn: 50, success: 30, belowLevel: 25, urge: 30, levelUp: 150, journal: 15, reflect: 20 }
+export const XP = { watch: 20, checkIn: 50, success: 30, belowLevel: 25, urge: 30, levelUp: 150, journal: 15, reflect: 20 }
 export const XP_PER_RANK = 250
 
 const DEFAULT_REMINDERS = { enabled: false, morning: '08:00', evening: '21:30', streak: true, danger: true }
@@ -50,6 +51,9 @@ const DEFAULT_STATE = {
   bossTicks: {}, // { [week]: { [id]: [dates] } }
   bossClaims: {}, // { [week]: [ids] }
   bossesDefeated: 0,
+  // day watches (morning / evening streaks)
+  watchLog: { morning: {}, evening: {} }, // { [type]: { [date]: 'held' | 'slip' } }
+  watchBest: { morning: 0, evening: 0 },
   // clean mode lock
   hardLock: false,
   hardLockSince: null,
@@ -74,6 +78,8 @@ function load() {
       ...parsed,
       reminders: { ...DEFAULT_REMINDERS, ...(parsed.reminders ?? {}) },
       partner: { ...DEFAULT_STATE.partner, ...(parsed.partner ?? {}) },
+      watchLog: { morning: {}, evening: {}, ...(parsed.watchLog ?? {}) },
+      watchBest: { morning: 0, evening: 0, ...(parsed.watchBest ?? {}) },
     }
   } catch {
     return DEFAULT_STATE
@@ -188,6 +194,8 @@ function bossContext(s, week) {
   return {
     week: s.history.filter((h) => days.has(h.date)),
     urgesWon: (s.urgeLog ?? []).filter((u) => u.won && days.has(u.date)).length,
+    morningHeld: [...days].filter((d) => s.watchLog?.morning?.[d] === 'held').length,
+    eveningHeld: [...days].filter((d) => s.watchLog?.evening?.[d] === 'held').length,
     questsDone: [...days].reduce((a, d) => a + (s.questLog[d]?.length ?? 0), 0),
     journalCount: [...days].filter((d) => {
       const j = s.journal[d]
@@ -215,6 +223,13 @@ export function useGame() {
   }, [state])
 
   const today = realToday(state.dayOffset)
+
+  // re-render every minute so watch windows open/close on time
+  const [clock, setClock] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => setClock(new Date()), 60000)
+    return () => clearInterval(id)
+  }, [])
   const week = weekStart(today)
 
   const update = useCallback((fn) => {
@@ -373,6 +388,29 @@ export function useGame() {
     [update],
   )
 
+  // ---- day watches ----
+  // Only loggable inside the watch's own time window (checked against the real clock).
+  const logWatch = useCallback(
+    (type, held) =>
+      update((s, t, ev) => {
+        const win = watchWindow(type, t)
+        if (!WATCHES[type] || !win.open) return s
+        const log = s.watchLog[type] ?? {}
+        if (log[win.date]) return s
+        const nextLog = { ...log, [win.date]: held ? 'held' : 'slip' }
+        const streak = watchStreak(nextLog, win.date)
+        const watchLog = { ...s.watchLog, [type]: nextLog }
+        ev.push({ type: 'watch', watch: type, held, streak })
+        return {
+          ...s,
+          watchLog,
+          watchBest: { ...s.watchBest, [type]: Math.max(s.watchBest[type] ?? 0, streak) },
+          xp: s.xp + (held ? XP.watch : 0),
+        }
+      }),
+    [update],
+  )
+
   // ---- journal ----
   const saveJournal = useCallback(
     (fields) =>
@@ -474,8 +512,24 @@ export function useGame() {
           tickedToday: (state.bossTicks[week]?.[b.id] ?? []).includes(today),
         })),
       dangerHour: dangerHour(state),
+      watches: Object.values(WATCHES).map((w) => {
+        const win = watchWindow(w.key, today, clock)
+        const log = state.watchLog[w.key] ?? {}
+        return {
+          ...w,
+          window: win,
+          logged: log[win.date] ?? null,
+          streak: watchStreak(log, win.open ? win.date : today),
+          best: state.watchBest[w.key] ?? 0,
+          recent: Array.from({ length: 7 }, (_, i) => {
+            const d = shiftDays(today, i - 6)
+            return { date: d, v: log[d] ?? null }
+          }),
+        }
+      }),
+      fullDayStreak: fullDayStreak(state, today),
     }
-  }, [state, today, week])
+  }, [state, today, week, clock])
 
   return {
     state,
@@ -488,6 +542,7 @@ export function useGame() {
       resolveRelapse,
       toggleQuest,
       recordUrge,
+      logWatch,
       saveJournal,
       toggleJournalLock,
       setJournalPin,

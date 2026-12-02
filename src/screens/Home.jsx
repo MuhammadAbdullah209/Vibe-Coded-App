@@ -3,6 +3,7 @@ import Avatar, { avatarTitle } from '../components/Avatar'
 import { WisdomCard } from './Wisdom'
 import { HardLockCard } from './Me'
 import { tipOfTheDay } from '../data/wisdom'
+import DayWatches from '../components/DayWatches'
 import { useState } from 'react'
 import { LEVELS, MAX_LEVEL, contentById } from '../data/levels'
 import { BADGES } from '../data/badges'
@@ -19,7 +20,7 @@ const TONES = {
 
 export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
   const [tipOpen, setTipOpen] = useState(false)
-  const { bosses, state, meters, progress, suggestion, quests, questsDone, checkedToday, todayEntry, today } = game
+  const { bosses, watches, fullDayStreak, state, meters, progress, suggestion, quests, questsDone, checkedToday, todayEntry, today } = game
   const lvl = LEVELS[state.level]
   const next = LEVELS[Math.min(state.level + 1, MAX_LEVEL)]
   const tone = TONES[suggestion.tone] ?? TONES.info
@@ -116,6 +117,8 @@ export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
         <Stat icon={Trophy} color="#fbbf24" value={state.bestStreak} label="Best streak" />
         <Stat icon={Swords} color="#f472b6" value={state.urgesDefeated} label="Urges beaten" />
       </div>
+
+      <DayWatches watches={watches} fullDayStreak={fullDayStreak} onLog={actions.logWatch} />
 
       {/* Smart suggestion */}
       <div

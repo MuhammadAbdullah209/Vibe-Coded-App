@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronLeft, X } from 'lucide-react'
 
 export function Meter({ label, value, icon: Icon, from, to, suffix = '%', invert = false }) {
@@ -50,7 +51,8 @@ export function Sheet({ open, onClose, children, title, accent = '#a855f7', dism
   }, [open])
 
   if (!open) return null
-  return (
+  // Portal to <body> so the sheet escapes any transformed/animated ancestor's stacking context.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div className="anim-fade-in absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={dismissable ? onClose : undefined} />
       <div
@@ -72,7 +74,8 @@ export function Sheet({ open, onClose, children, title, accent = '#a855f7', dism
         )}
         <div className="px-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

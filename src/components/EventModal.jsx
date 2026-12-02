@@ -4,6 +4,7 @@ import { BADGES, RARITY } from '../data/badges'
 import { bossById } from '../data/bosses'
 import { ALL_QUESTS_BONUS_XP } from '../data/quests'
 import { sfx } from '../game/sound'
+import { WATCHES } from '../game/watches'
 import BadgeIcon from './BadgeIcon'
 import Avatar, { avatarTitle } from './Avatar'
 import { Confetti } from './ui'
@@ -13,6 +14,7 @@ export default function EventModal({ event, onClose, soundOn }) {
     if (!event || !soundOn) return
     if (event.type === 'levelup') sfx.levelUp()
     else if (event.type === 'badge' || event.type === 'boss') sfx.badge()
+    else if (event.type === 'watch') (event.held ? sfx.success : sfx.soft)()
     else if (event.type === 'allquests' || (event.type === 'checkin' && event.entry.outcome === 'success')) sfx.success()
     else sfx.soft()
   }, [event, soundOn])
@@ -85,6 +87,32 @@ export default function EventModal({ event, onClose, soundOn }) {
         <h2 className="font-display text-3xl font-black text-white">{b.name}</h2>
         <p className="mt-2 text-slate-300">{b.text}</p>
         <div className="mt-4 font-display text-2xl font-black text-amber-300">+{b.xp} XP</div>
+      </>
+    )
+  } else if (event.type === 'watch') {
+    const w = WATCHES[event.watch]
+    celebrate = event.held && event.streak > 0 && event.streak % 7 === 0
+    accent = event.held ? w.color : '#f472b6'
+    body = event.held ? (
+      <>
+        <div className="font-display text-xs font-bold tracking-[0.4em]" style={{ color: w.color }}>{w.label.toUpperCase()} HELD</div>
+        <div className="my-4 text-7xl anim-pop">{w.icon}</div>
+        <h2 className="font-display text-3xl font-black text-white">{event.streak}-day streak</h2>
+        <p className="mt-2 text-sm text-slate-300">
+          {event.watch === 'morning'
+            ? 'Morning secured. Don’t spend this win later — the Evening Watch is its own battle.'
+            : 'Evening secured. The hardest hours are behind you — finish with your nightly check-in.'}
+        </p>
+        <div className="mt-3 font-display text-lg font-black text-amber-300">+20 XP</div>
+      </>
+    ) : (
+      <>
+        <div className="font-display text-xs font-bold tracking-[0.4em] text-pink-300">{w.label.toUpperCase()}</div>
+        <div className="my-4 text-7xl anim-pop">🫂</div>
+        <h2 className="font-display text-2xl font-black text-white">Logged honestly</h2>
+        <p className="mt-2 text-sm text-slate-300">
+          This watch’s streak restarts — the other watch is still yours to protect. One slip in one part of the day doesn’t have to become the whole day.
+        </p>
       </>
     )
   } else if (event.type === 'allquests') {

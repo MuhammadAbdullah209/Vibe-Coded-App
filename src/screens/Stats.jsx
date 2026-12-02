@@ -4,6 +4,7 @@ import { streakSeries, weeklySeries, summary, INTENSITY_LABEL } from '../game/st
 import { shiftDays, shortDate } from '../game/dates'
 import { TRIGGERS } from '../components/RelapseScreen'
 import { SectionTitle } from '../components/ui'
+import { WATCHES, watchStats } from '../game/watches'
 
 const INT_COLORS = ['#22d3ee', '#4ade80', '#eab308', '#f97316', '#ef4444']
 
@@ -34,6 +35,28 @@ export default function Stats({ game }) {
         <BigStat label="Total clean days" value={totalClean} unit="days" color="#22d3ee" />
         <BigStat label="Porn-free days" value={pornFree} unit="days" color="#4ade80" />
         <BigStat label="Urge win rate" value={urgeRate} unit="%" color="#ec4899" />
+      </div>
+
+      {/* Day watches */}
+      <div className="glass anim-fade-up rounded-3xl p-5">
+        <SectionTitle right={<span className="text-xs text-amber-200">Full-Day streak · {game.fullDayStreak}</span>}>Morning vs evening</SectionTitle>
+        <div className="grid grid-cols-2 gap-3">
+          {Object.values(WATCHES).map((w) => {
+            const st = watchStats(state.watchLog?.[w.key])
+            const live = game.watches.find((x) => x.key === w.key)
+            return (
+              <div key={w.key} className="rounded-2xl p-3" style={{ background: `${w.color}14` }}>
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <span className="text-xl">{w.icon}</span> {w.label}
+                </div>
+                <div className="mt-2 font-display text-3xl font-black text-white">{st.rate === null ? '–' : `${st.rate}%`}</div>
+                <div className="text-[10px] uppercase tracking-wider text-slate-400">held rate · {st.held}/{st.logged}</div>
+                <div className="mt-2 text-xs text-slate-300">🔥 {live?.streak ?? 0} now · best {state.watchBest?.[w.key] ?? 0}</div>
+              </div>
+            )
+          })}
+        </div>
+        <WatchVerdict state={state} />
       </div>
 
       {/* Streak chart */}
@@ -246,5 +269,18 @@ function Verdict({ cur, prev, range }) {
         ? `📈 Stronger than the previous ${range}. Keep stacking clean days.`
         : `🧭 A tougher ${range}. Look at your top trigger and pick one quest to defend against it.`}
     </div>
+  )
+}
+
+function WatchVerdict({ state }) {
+  const m = watchStats(state.watchLog?.morning)
+  const e = watchStats(state.watchLog?.evening)
+  if (m.logged < 3 || e.logged < 3) return <p className="mt-3 text-xs text-slate-500">Log both watches for a few days to find your weaker time of day.</p>
+  if (Math.abs(m.rate - e.rate) < 10) return <p className="mt-3 text-xs text-emerald-200">⚖️ Balanced control across the day. Keep both watches strong.</p>
+  const weak = m.rate < e.rate ? 'mornings' : 'evenings'
+  return (
+    <p className="mt-3 rounded-xl bg-pink-500/10 p-2.5 text-xs text-pink-100">
+      ⚠️ Your {weak} are weaker. Plan your {weak === 'mornings' ? 'wake-up routine (phone away, get out of bed fast)' : 'evenings (screens off early, phone out of the bedroom)'}.
+    </p>
   )
 }

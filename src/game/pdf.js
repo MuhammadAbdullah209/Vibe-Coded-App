@@ -2,6 +2,7 @@ import { LEVELS, contentById } from '../data/levels'
 import { BADGES, RARITY } from '../data/badges'
 import { summary, INTENSITY_LABEL } from './stats'
 import { shiftDays } from './dates'
+import { watchStats, fullDayStreak } from './watches'
 
 // Generates a styled PDF progress report. jsPDF is loaded on demand.
 export async function exportPdf(state, today, { includeJournal = true, includeLocked = false } = {}) {
@@ -89,6 +90,11 @@ export async function exportPdf(state, today, { includeJournal = true, includeLo
   line('Total clean days', state.history.filter((h) => !h.masturbated).length)
   line('Total XP', state.xp)
   line('Weekly bosses defeated', state.bossesDefeated)
+  const ms = watchStats(state.watchLog?.morning)
+  const es = watchStats(state.watchLog?.evening)
+  line('Morning Watch (best streak / held rate)', `${state.watchBest?.morning ?? 0} days / ${ms.rate ?? '-'}%`)
+  line('Evening Watch (best streak / held rate)', `${state.watchBest?.evening ?? 0} days / ${es.rate ?? '-'}%`)
+  line('Full-Day streak', `${fullDayStreak(state, today)} days`)
   if (state.hardLock) line('Hard Lock', `Active since ${state.hardLockSince}`)
 
   const fmt = (s) => [

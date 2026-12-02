@@ -106,6 +106,31 @@ export const BOSSES = [
   },
 ]
 
+BOSSES.push(
+  {
+    id: 'dawn-patrol',
+    name: 'Dawn Patrol',
+    text: 'Hold your Morning Watch on 5 days this week',
+    icon: '🌅',
+    color: '#fbbf24',
+    target: 5,
+    xp: 250,
+    levels: [0, 1, 2, 3, 4, 5],
+    progress: (c) => c.morningHeld,
+  },
+  {
+    id: 'night-fortress',
+    name: 'Night Fortress',
+    text: 'Hold your Evening Watch on 5 days this week',
+    icon: '🏯',
+    color: '#818cf8',
+    target: 5,
+    xp: 300,
+    levels: [0, 1, 2, 3, 4, 5],
+    progress: (c) => c.eveningHeld,
+  },
+)
+
 export const bossById = (id) => BOSSES.find((b) => b.id === id)
 
 export function pickBosses(weekKey, level) {
