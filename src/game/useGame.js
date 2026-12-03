@@ -5,12 +5,13 @@ import { getDailyQuests, ALL_QUESTS_BONUS_XP } from '../data/quests'
 import { BOSSES, bossById, pickBosses } from '../data/bosses'
 import { dateKey, shiftDays, weekStart, weekDays, hashPin } from './dates'
 import { WATCHES, watchWindow, watchStreak, fullDayStreak } from './watches'
+import { KEGEL_GOAL, kegelLevel, mountain, trainingSummary, exerciseMinutes } from './training'
 
 export { dateKey, shiftDays } from './dates'
 
 const STORAGE_KEY = 'control-quest-v1'
 
-export const XP = { mastery: 200, focusBonus: 10, watch: 20, checkIn: 50, success: 30, belowLevel: 25, urge: 30, levelUp: 150, journal: 15, reflect: 20 }
+export const XP = { kegelSet: 10, kegelGoal: 15, campUp: 100, mastery: 200, focusBonus: 10, watch: 20, checkIn: 50, success: 30, belowLevel: 25, urge: 30, levelUp: 150, journal: 15, reflect: 20 }
 export const XP_PER_RANK = 250
 
 const DEFAULT_REMINDERS = { enabled: false, morning: '08:00', evening: '21:30', streak: true, danger: true }
@@ -73,6 +74,10 @@ const DEFAULT_STATE = {
   focusLog: [], // { date, minutes, task }
   // "How it works" chapters read
   learnRead: [],
+  // body training
+  kegelLog: {}, // { [date]: setsCompleted }
+  exerciseLog: {}, // { [date]: [{ type, minutes }] }
+  trainBest: { kegel: 0, exercise: 0, camp: 0, alt: 0 },
 }
 
 const realToday = (offset) => shiftDays(dateKey(), offset || 0)
@@ -89,6 +94,7 @@ function load() {
       partner: { ...DEFAULT_STATE.partner, ...(parsed.partner ?? {}) },
       watchLog: { morning: {}, evening: {}, ...(parsed.watchLog ?? {}) },
       watchBest: { morning: 0, evening: 0, ...(parsed.watchBest ?? {}) },
+      trainBest: { ...DEFAULT_STATE.trainBest, ...(parsed.trainBest ?? {}) },
     }
   } catch {
     return DEFAULT_STATE
@@ -435,6 +441,63 @@ export function useGame() {
     [update],
   )
 
+  // ---- body training: pelvic floor + exercise + consistency mountain ----
+  // Recompute bests after a training change and queue camp events
+  const withTraining = (prev, next, t, ev) => {
+    const sum = trainingSummary(next, t)
+    const before = mountain(prev, t)
+    const after = mountain(next, t)
+    const best = prev.trainBest ?? DEFAULT_STATE.trainBest
+    let xp = next.xp
+    if (after.bestCampIdx > (best.camp ?? 0)) {
+      ev.push({ type: 'camp', campIdx: after.bestCampIdx, alt: after.alt })
+      xp += XP.campUp
+    } else if (after.campIdx > before.campIdx) {
+      ev.push({ type: 'camp', campIdx: after.campIdx, alt: after.alt, again: true })
+    }
+    return {
+      ...next,
+      xp,
+      trainBest: {
+        kegel: Math.max(best.kegel ?? 0, sum.kegelBest),
+        exercise: Math.max(best.exercise ?? 0, sum.exerciseBest),
+        camp: Math.max(best.camp ?? 0, after.bestCampIdx),
+        alt: Math.max(best.alt ?? 0, after.best),
+      },
+    }
+  }
+
+  // Called by the guided session only when the full set has been completed
+  const logKegelSet = useCallback(
+    () =>
+      update((s, t, ev) => {
+        const sets = (s.kegelLog?.[t] ?? 0) + 1
+        const totalBefore = Object.values(s.kegelLog ?? {}).reduce((a, n) => a + n, 0)
+        const lvBefore = kegelLevel(totalBefore).level
+        const lvAfter = kegelLevel(totalBefore + 1)
+        let xp = sets <= KEGEL_GOAL ? XP.kegelSet : 0
+        if (sets === KEGEL_GOAL) xp += XP.kegelGoal
+        if (lvAfter.level > lvBefore) ev.push({ type: 'kegelLevel', level: lvAfter })
+        const next = { ...s, xp: s.xp + xp, kegelLog: { ...(s.kegelLog ?? {}), [t]: sets } }
+        return withTraining(s, next, t, ev)
+      }),
+    [update],
+  )
+
+  const logExercise = useCallback(
+    (type, minutes) =>
+      update((s, t, ev) => {
+        const m = Math.max(1, Math.min(300, Math.round(minutes)))
+        const doneBefore = exerciseMinutes(s, t)
+        // 1 XP per 2 minutes, at most 50 XP from exercise per day
+        const xp = Math.max(0, Math.min(Math.floor((doneBefore + m) / 2), 50) - Math.min(Math.floor(doneBefore / 2), 50))
+        const list = [...(s.exerciseLog?.[t] ?? []), { type, minutes: m }]
+        const next = { ...s, xp: s.xp + xp, exerciseLog: { ...(s.exerciseLog ?? {}), [t]: list } }
+        return withTraining(s, next, t, ev)
+      }),
+    [update],
+  )
+
   // ---- focus sessions (productive XP) ----
   const startFocus = useCallback(
     (minutes, task) => update((s) => (s.focus ? s : { ...s, focus: { startedAt: Date.now(), minutes, task: (task || '').trim().slice(0, 60) } })),
@@ -579,6 +642,7 @@ export function useGame() {
         }
       }),
       fullDayStreak: fullDayStreak(state, today),
+      training: { ...trainingSummary(state, today), mountain: mountain(state, today), kegelToday: state.kegelLog?.[today] ?? 0, exerciseToday: exerciseMinutes(state, today), exerciseList: state.exerciseLog?.[today] ?? [] },
     }
   }, [state, today, week, clock])
 
@@ -594,6 +658,8 @@ export function useGame() {
       toggleQuest,
       recordUrge,
       logWatch,
+      logKegelSet,
+      logExercise,
       startFocus,
       cancelFocus,
       completeFocus,

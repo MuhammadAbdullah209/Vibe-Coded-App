@@ -38,6 +38,8 @@ export const CATEGORIES = {
   journey: 'Journey',
   streak: 'Streaks',
   watch: 'Day Watches',
+  core: 'Pelvic Floor',
+  body: 'Exercise & Mountain',
   skill: 'Skills',
   boss: 'Boss Hunts',
   rare: 'Rare Feats',
@@ -170,6 +172,53 @@ export const BADGES = [
     design: { shape: 'gem', colors: ['#fefce8', '#eab308', '#1e1b4b'], accent: '#c4b5fd', emblem: 'sun' },
     check: (s) => bestFullDayRun(s) >= 14, progress: (s) => [Math.min(bestFullDayRun(s), 14), 14],
   },
+
+  // ---------- Pelvic floor streak series ----------
+  ...[
+    [3, 'Core Spark', 'common', 'hex', ['#dcfce7', '#22c55e', '#052e16'], '#86efac', 'orb'],
+    [7, 'Iron Core', 'rare', 'shield', ['#e0f2fe', '#0ea5e9', '#082f49'], '#7dd3fc', 'fist'],
+    [14, 'Steel Core', 'epic', 'wingshield', ['#f1f5f9', '#64748b', '#0f172a'], '#e2e8f0', 'fist'],
+    [30, 'Titan Core', 'legendary', 'star', ['#fef9c3', '#eab308', '#422006'], '#fde047', 'bolt'],
+    [60, 'Core Master', 'legendary', 'gem', ['#faf5ff', '#a855f7', '#2e1065'], '#e9d5ff', 'crown'],
+    [100, 'Unbreakable Core', 'mythic', 'wings', ['#fdf2f8', '#ec4899', '#500724'], '#fbcfe8', 'diamond'],
+  ].map(([n, name, rarity, shape, colors, accent, emblem]) => ({
+    id: `core-${n}`, name, category: 'core', rarity,
+    description: `${n}-day Pelvic Floor streak (${3} guided sets every day).`,
+    design: { shape, colors, accent, emblem },
+    check: (s) => (s.trainBest?.kegel ?? 0) >= n, progress: (s) => [Math.min(s.trainBest?.kegel ?? 0, n), n],
+  })),
+  {
+    id: 'core-first', name: 'First Squeeze', category: 'core', rarity: 'common',
+    description: 'Completed your first guided pelvic floor set.',
+    design: { shape: 'medal', colors: ['#ecfdf5', '#10b981', '#022c22'], accent: '#6ee7b7', emblem: 'check' },
+    check: (s) => Object.keys(s.kegelLog ?? {}).length >= 1, progress: (s) => [Math.min(Object.keys(s.kegelLog ?? {}).length, 1), 1],
+  },
+
+  // ---------- Exercise streak series ----------
+  ...[
+    [3, 'First Sweat', 'common', 'hex', ['#ffedd5', '#f97316', '#431407'], '#fdba74', 'flame'],
+    [7, 'Week Warrior', 'rare', 'shield', ['#fee2e2', '#ef4444', '#450a0a'], '#fca5a5', 'sword'],
+    [30, 'Iron Habit', 'epic', 'wingshield', ['#e2e8f0', '#475569', '#020617'], '#cbd5e1', 'fist'],
+    [100, 'Relentless', 'mythic', 'star', ['#fff7ed', '#ea580c', '#431407'], '#fed7aa', 'crown'],
+  ].map(([n, name, rarity, shape, colors, accent, emblem]) => ({
+    id: `move-${n}`, name, category: 'body', rarity,
+    description: `${n}-day exercise streak (15+ minutes a day).`,
+    design: { shape, colors, accent, emblem },
+    check: (s) => (s.trainBest?.exercise ?? 0) >= n, progress: (s) => [Math.min(s.trainBest?.exercise ?? 0, n), n],
+  })),
+
+  // ---------- Consistency Mountain ----------
+  ...[
+    [1, 'Camp I', 'rare', '#38bdf8', 1000],
+    [3, 'Camp III', 'epic', '#a78bfa', 4500],
+    [4, 'Death Zone', 'legendary', '#e0f2fe', 7000],
+    [5, 'Summit', 'mythic', '#fbbf24', 8848],
+  ].map(([idx, name, rarity, color, alt]) => ({
+    id: `mtn-${idx}`, name: `${name} Reached`, category: 'body', rarity,
+    description: `Climbed the Consistency Mountain to ${alt.toLocaleString()} m.`,
+    design: { shape: idx >= 5 ? 'gem' : 'medal', colors: ['#f8fafc', color, '#0f172a'], accent: color, emblem: idx >= 5 ? 'crown' : 'star' },
+    check: (s) => (s.trainBest?.camp ?? 0) >= idx, progress: (s) => [Math.min(s.trainBest?.alt ?? 0, alt), alt],
+  })),
 
   // ---------- Skills ----------
   {

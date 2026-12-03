@@ -24,7 +24,7 @@ const TONES = {
 export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
   const [tipOpen, setTipOpen] = useState(false)
   const [faithOpen, setFaithOpen] = useState(false)
-  const { mastery, focusToday, bosses, watches, fullDayStreak, state, meters, progress, suggestion, quests, questsDone, checkedToday, todayEntry, today } = game
+  const { training, mastery, focusToday, bosses, watches, fullDayStreak, state, meters, progress, suggestion, quests, questsDone, checkedToday, todayEntry, today } = game
   const lvl = LEVELS[state.level]
   const next = LEVELS[Math.min(state.level + 1, MAX_LEVEL)]
   const tone = TONES[suggestion.tone] ?? TONES.info
@@ -148,6 +148,23 @@ export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
       </div>
 
       <DayWatches watches={watches} fullDayStreak={fullDayStreak} onLog={actions.logWatch} />
+
+      <button onClick={() => goTo('train')} className="glass anim-fade-up block w-full rounded-3xl p-4 text-left">
+        <div className="flex items-center justify-between">
+          <span className="font-display text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Train today</span>
+          <span className="text-xs font-semibold text-sky-300">🧗 {training.mountain.alt.toLocaleString()} m · {training.mountain.camp.name}</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className={`rounded-2xl p-3 ${training.kegelToday >= 3 ? 'bg-cyan-400/15' : 'bg-white/5'}`}>
+            <div className="text-xs text-slate-400">🎯 Pelvic floor</div>
+            <div className="font-display text-lg font-black text-white">{Math.min(training.kegelToday, 3)}/3 <span className="text-xs font-semibold text-cyan-300">🔥{training.kegelStreak}</span></div>
+          </div>
+          <div className={`rounded-2xl p-3 ${training.exerciseToday >= 15 ? 'bg-orange-400/15' : 'bg-white/5'}`}>
+            <div className="text-xs text-slate-400">💪 Exercise</div>
+            <div className="font-display text-lg font-black text-white">{training.exerciseToday}/15m <span className="text-xs font-semibold text-orange-300">🔥{training.exerciseStreak}</span></div>
+          </div>
+        </div>
+      </button>
 
       <FocusForge focus={state.focus} focusToday={focusToday} onStart={actions.startFocus} onCancel={actions.cancelFocus} onComplete={actions.completeFocus} />
 

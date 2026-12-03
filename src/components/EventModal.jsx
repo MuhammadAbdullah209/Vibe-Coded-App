@@ -5,6 +5,7 @@ import { bossById } from '../data/bosses'
 import { ALL_QUESTS_BONUS_XP } from '../data/quests'
 import { sfx } from '../game/sound'
 import { WATCHES } from '../game/watches'
+import { CAMPS } from '../game/training'
 import BadgeIcon from './BadgeIcon'
 import Avatar, { avatarTitle } from './Avatar'
 import { Confetti } from './ui'
@@ -14,6 +15,7 @@ export default function EventModal({ event, onClose, soundOn }) {
     if (!event || !soundOn) return
     if (event.type === 'levelup' || event.type === 'mastery') sfx.levelUp()
     else if (event.type === 'focus') sfx.success()
+    else if (event.type === 'camp' || event.type === 'kegelLevel') sfx.badge()
     else if (event.type === 'badge' || event.type === 'boss') sfx.badge()
     else if (event.type === 'watch') (event.held ? sfx.success : sfx.soft)()
     else if (event.type === 'allquests' || (event.type === 'checkin' && event.entry.outcome === 'success')) sfx.success()
@@ -73,6 +75,38 @@ export default function EventModal({ event, onClose, soundOn }) {
         <h2 className="font-display text-3xl font-black text-white">{m.name}</h2>
         <p className="mt-2 text-sm text-slate-300">{m.perk}</p>
         <div className="mt-3 font-display text-xl font-black text-amber-300">+200 XP</div>
+      </>
+    )
+  } else if (event.type === 'camp') {
+    const c = CAMPS[event.campIdx]
+    celebrate = !event.again
+    accent = '#38bdf8'
+    body = (
+      <>
+        <div className="font-display text-xs font-bold tracking-[0.4em] text-sky-300">{event.again ? 'BACK ON TRACK' : 'NEW CAMP REACHED'}</div>
+        <div className="my-4 text-7xl anim-pop">{c.icon}</div>
+        <h2 className="font-display text-3xl font-black text-white">{c.name}</h2>
+        <div className="mt-1 font-display text-lg font-bold text-sky-200">{event.alt.toLocaleString()} m</div>
+        <p className="mt-2 text-sm text-slate-300">
+          {c.id === 'summit'
+            ? 'You stood on the summit of the Consistency Mountain. Daily discipline built this — not motivation.'
+            : 'Every day you train, you climb. Miss a day and the mountain pulls you down — keep going.'}
+        </p>
+        {!event.again && <div className="mt-3 font-display text-xl font-black text-amber-300">+100 XP</div>}
+      </>
+    )
+  } else if (event.type === 'kegelLevel') {
+    const l = event.level
+    celebrate = true
+    accent = l.color
+    body = (
+      <>
+        <div className="font-display text-xs font-bold tracking-[0.4em]" style={{ color: l.color }}>PELVIC FLOOR LEVEL UP</div>
+        <div className="my-4 text-7xl anim-pop">🎯</div>
+        <h2 className="font-display text-3xl font-black text-white">Level {l.level} · {l.name}</h2>
+        <p className="mt-2 text-sm text-slate-300">
+          Your routine gets stronger: {l.reps} squeezes held {l.hold}s{l.flicks ? ` + ${l.flicks} quick flicks` : ''}. Your control is building.
+        </p>
       </>
     )
   } else if (event.type === 'focus') {

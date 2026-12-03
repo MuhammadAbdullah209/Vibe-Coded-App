@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BarChart3, Flame, Home as HomeIcon, ListChecks, Lock, Mountain, User, Zap } from 'lucide-react'
+import { BarChart3, Dumbbell, Flame, Home as HomeIcon, ListChecks, Lock, Mountain, User, Zap } from 'lucide-react'
 import { useGame } from './game/useGame'
 import { useReminders } from './game/useReminders'
 import { sfx } from './game/sound'
@@ -13,6 +13,7 @@ import Hall from './screens/Hall'
 import Journal from './screens/Journal'
 import Wisdom from './screens/Wisdom'
 import Learn from './screens/Learn'
+import Train from './screens/Train'
 import SosMode from './components/SosMode'
 import CheckInSheet from './components/CheckInSheet'
 import EventModal from './components/EventModal'
@@ -23,6 +24,7 @@ const TABS = [
   { id: 'home', label: 'Home', icon: HomeIcon },
   { id: 'quests', label: 'Quests', icon: ListChecks },
   { id: 'journey', label: 'Climb', icon: Mountain },
+  { id: 'train', label: 'Train', icon: Dumbbell },
   { id: 'stats', label: 'Stats', icon: BarChart3 },
   { id: 'me', label: 'Me', icon: User },
 ]
@@ -125,6 +127,7 @@ export default function App() {
         {view === 'quests' && <Quests game={game} onToggle={toggleQuest} actions={actions} />}
         {view === 'journey' && <Journey game={game} />}
         {view === 'stats' && <Stats game={game} />}
+        {view === 'train' && <Train game={game} actions={actions} />}
         {view === 'me' && <Me game={game} actions={actions} go={setView} journalUnlocked={journalUnlocked} />}
         {view === 'hall' && <Hall game={game} onBack={back} />}
         {view === 'journal' && <Journal game={game} actions={actions} unlocked={journalUnlocked} setUnlocked={setJournalUnlocked} onBack={back} />}
@@ -149,6 +152,7 @@ export default function App() {
                 <Icon size={20} className="relative" style={active ? { filter: 'drop-shadow(0 0 6px #22d3ee)' } : undefined} />
                 <span className="relative">{label}</span>
                 {id === 'quests' && game.questsDone.length < game.quests.length && <span className="absolute right-[22%] top-1.5 h-2 w-2 rounded-full bg-pink-500" />}
+                {id === 'train' && game.training.kegelToday < 3 && <span className="absolute right-[22%] top-1.5 h-2 w-2 rounded-full bg-cyan-400" />}
               </button>
             )
           })}

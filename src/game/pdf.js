@@ -1,5 +1,6 @@
 import { LEVELS, contentById, masteryInfo } from '../data/levels'
 import { faithById } from '../data/faith'
+import { trainingSummary, mountain } from './training'
 import { BADGES, RARITY } from '../data/badges'
 import { summary, INTENSITY_LABEL } from './stats'
 import { shiftDays } from './dates'
@@ -100,6 +101,11 @@ export async function exportPdf(state, today, { includeJournal = true, includeLo
   if (state.level === LEVELS.length - 1) line('Mastery level', mi.current ? `${mi.current.tag} · ${mi.current.name}` : 'Not yet (7 clean days for Level 7)')
   line('Focus Forge time', `${Math.round((state.focusLog ?? []).reduce((a, f) => a + f.minutes, 0) / 6) / 10} hours`)
   if (state.faith) line('Faith / worldview', faithById(state.faith).label)
+  const tr = trainingSummary(state, today)
+  const mt = mountain(state, today)
+  line('Pelvic floor streak (current / best)', `${tr.kegelStreak} / ${tr.kegelBest} days · ${tr.totalSets} sets`)
+  line('Exercise streak (current / best)', `${tr.exerciseStreak} / ${tr.exerciseBest} days · ${tr.totalMinutes} min`)
+  line('Consistency Mountain', `${mt.alt.toLocaleString()} m (${mt.camp.name}) · best ${mt.best.toLocaleString()} m`)
   if (state.hardLock) line('Hard Lock', `Active since ${state.hardLockSince}`)
 
   const fmt = (s) => [
