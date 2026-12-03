@@ -46,6 +46,7 @@ export const QUESTS = [
   { id: 'q-lesson', text: 'Read one lesson in How It Works', icon: '🧠', xp: 15, levels: ALL },
   { id: 'q-spirit', text: 'Spend 10 minutes in prayer, scripture or quiet reflection', icon: '🕊️', xp: 20, levels: ALL },
   { id: 'q-kegel', text: 'Complete 3 guided pelvic floor sets (Train tab)', icon: '🎯', xp: 25, levels: ALL },
+  { id: 'q-moves', text: 'Do Pelvic Squats, Toe Taps and the Butterfly Stretch', icon: '🦋', xp: 25, levels: ALL },
   { id: 'q-family', text: 'Help someone at home without being asked', icon: '🏡', xp: 20, levels: ALL },
 ]
 

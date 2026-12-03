@@ -194,6 +194,31 @@ export const BADGES = [
     check: (s) => Object.keys(s.kegelLog ?? {}).length >= 1, progress: (s) => [Math.min(Object.keys(s.kegelLog ?? {}).length, 1), 1],
   },
 
+  // ---------- Pelvic moves: squats, toe taps, butterfly ----------
+  ...[
+    ['squat', 'Squat', ['#ffedd5', '#f97316', '#431407'], '#fdba74', 'fist'],
+    ['toetap', 'Toe Tap', ['#cffafe', '#06b6d4', '#083344'], '#67e8f9', 'bolt'],
+    ['butterfly', 'Butterfly', ['#f3e8ff', '#a855f7', '#3b0764'], '#d8b4fe', 'wing'],
+  ].flatMap(([id, label, colors, accent, emblem]) =>
+    [
+      [3, `${label} Starter`, 'common', 'hex'],
+      [7, `${label} Week`, 'rare', 'shield'],
+      [30, `${label} Master`, 'legendary', 'star'],
+    ].map(([n, name, rarity, shape]) => ({
+      id: `${id}-${n}`, name, category: 'core', rarity,
+      description: `${n}-day ${label === 'Butterfly' ? 'Butterfly Stretch' : label === 'Squat' ? 'Pelvic Squat' : 'Toe Tap'} streak (one guided routine a day).`,
+      design: { shape, colors, accent, emblem },
+      check: (s) => (s.trainBest?.moves?.[id] ?? 0) >= n, progress: (s) => [Math.min(s.trainBest?.moves?.[id] ?? 0, n), n],
+    })),
+  ),
+  {
+    id: 'full-circuit', name: 'Full Circuit', category: 'core', rarity: 'epic',
+    description: 'In one day: 3 Kegel sets + Pelvic Squats + Toe Taps + Butterfly Stretch.',
+    design: { shape: 'gem', colors: ['#ecfeff', '#22d3ee', '#1e1b4b'], accent: '#c084fc', emblem: 'star' },
+    check: (s) => Object.entries(s.movesLog ?? {}).some(([d, m]) => m.squat && m.toetap && m.butterfly && (s.kegelLog?.[d] ?? 0) >= 3),
+    progress: (s) => [Object.entries(s.movesLog ?? {}).some(([d, m]) => m.squat && m.toetap && m.butterfly && (s.kegelLog?.[d] ?? 0) >= 3) ? 1 : 0, 1],
+  },
+
   // ---------- Exercise streak series ----------
   ...[
     [3, 'First Sweat', 'common', 'hex', ['#ffedd5', '#f97316', '#431407'], '#fdba74', 'flame'],

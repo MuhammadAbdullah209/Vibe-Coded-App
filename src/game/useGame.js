@@ -5,13 +5,13 @@ import { getDailyQuests, ALL_QUESTS_BONUS_XP } from '../data/quests'
 import { BOSSES, bossById, pickBosses } from '../data/bosses'
 import { dateKey, shiftDays, weekStart, weekDays, hashPin } from './dates'
 import { WATCHES, watchWindow, watchStreak, fullDayStreak } from './watches'
-import { KEGEL_GOAL, kegelLevel, mountain, trainingSummary, exerciseMinutes } from './training'
+import { KEGEL_GOAL, MOVES, kegelLevel, mountain, trainingSummary, exerciseMinutes } from './training'
 
 export { dateKey, shiftDays } from './dates'
 
 const STORAGE_KEY = 'control-quest-v1'
 
-export const XP = { kegelSet: 10, kegelGoal: 15, campUp: 100, mastery: 200, focusBonus: 10, watch: 20, checkIn: 50, success: 30, belowLevel: 25, urge: 30, levelUp: 150, journal: 15, reflect: 20 }
+export const XP = { move: 20, kegelSet: 10, kegelGoal: 15, campUp: 100, mastery: 200, focusBonus: 10, watch: 20, checkIn: 50, success: 30, belowLevel: 25, urge: 30, levelUp: 150, journal: 15, reflect: 20 }
 export const XP_PER_RANK = 250
 
 const DEFAULT_REMINDERS = { enabled: false, morning: '08:00', evening: '21:30', streak: true, danger: true }
@@ -77,7 +77,8 @@ const DEFAULT_STATE = {
   // body training
   kegelLog: {}, // { [date]: setsCompleted }
   exerciseLog: {}, // { [date]: [{ type, minutes }] }
-  trainBest: { kegel: 0, exercise: 0, camp: 0, alt: 0 },
+  movesLog: {}, // { [date]: { squat, toetap, butterfly } } completed routines
+  trainBest: { kegel: 0, exercise: 0, camp: 0, alt: 0, moves: {} },
 }
 
 const realToday = (offset) => shiftDays(dateKey(), offset || 0)
@@ -463,6 +464,7 @@ export function useGame() {
         exercise: Math.max(best.exercise ?? 0, sum.exerciseBest),
         camp: Math.max(best.camp ?? 0, after.bestCampIdx),
         alt: Math.max(best.alt ?? 0, after.best),
+        moves: Object.fromEntries(MOVES.map((m) => [m.id, Math.max(best.moves?.[m.id] ?? 0, sum.moves[m.id].best)])),
       },
     }
   }
@@ -479,6 +481,23 @@ export function useGame() {
         if (sets === KEGEL_GOAL) xp += XP.kegelGoal
         if (lvAfter.level > lvBefore) ev.push({ type: 'kegelLevel', level: lvAfter })
         const next = { ...s, xp: s.xp + xp, kegelLog: { ...(s.kegelLog ?? {}), [t]: sets } }
+        return withTraining(s, next, t, ev)
+      }),
+    [update],
+  )
+
+  // Called by the guided routine only when it has been fully completed
+  const logMove = useCallback(
+    (id) =>
+      update((s, t, ev) => {
+        if (!MOVES.some((m) => m.id === id)) return s
+        const day = s.movesLog?.[t] ?? {}
+        const n = (day[id] ?? 0) + 1
+        const next = {
+          ...s,
+          xp: s.xp + (n === 1 ? XP.move : 0),
+          movesLog: { ...(s.movesLog ?? {}), [t]: { ...day, [id]: n } },
+        }
         return withTraining(s, next, t, ev)
       }),
     [update],
@@ -659,6 +678,7 @@ export function useGame() {
       recordUrge,
       logWatch,
       logKegelSet,
+      logMove,
       logExercise,
       startFocus,
       cancelFocus,

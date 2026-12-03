@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ChevronDown, Dumbbell, Flame, Mountain, Target } from 'lucide-react'
 import {
-  CAMPS, CLIMB, EXERCISE_GOAL, EXERCISE_TYPES, KEGEL_BENEFITS, KEGEL_GOAL, KEGEL_GUIDE, SUMMIT, exerciseType, kegelLevel, setSeconds,
+  CAMPS, CLIMB, EXERCISE_GOAL, EXERCISE_TYPES, KEGEL_BENEFITS, KEGEL_GOAL, KEGEL_GUIDE, MOVES, SUMMIT, exerciseType, kegelLevel, planSeconds, setSeconds,
 } from '../game/training'
+import GuidedSession from '../components/GuidedSession'
 import { BADGES, RARITY } from '../data/badges'
 import BadgeIcon from '../components/BadgeIcon'
 import KegelSession from '../components/KegelSession'
@@ -11,7 +12,10 @@ import { ProgressBar } from '../components/ui'
 export default function Train({ game, actions }) {
   const { state, training } = game
   const [session, setSession] = useState(false)
+  const [moveId, setMoveId] = useState(null)
+  const move = MOVES.find((m) => m.id === moveId)
   const lvl = kegelLevel(training.totalSets)
+  const movesToday = MOVES.filter((m) => training.moves[m.id].today > 0).length
 
   return (
     <div className="space-y-5">
@@ -20,9 +24,11 @@ export default function Train({ game, actions }) {
         <p className="mt-1 text-sm text-slate-400">Discipline of the body builds discipline of the mind. Train daily and climb the mountain.</p>
       </div>
 
-      <ConsistencyMountain m={training.mountain} kegelDone={training.kegelToday >= KEGEL_GOAL} exerciseDone={training.exerciseToday >= EXERCISE_GOAL} />
+      <ConsistencyMountain m={training.mountain} kegelDone={training.kegelToday >= KEGEL_GOAL} exerciseDone={training.exerciseToday >= EXERCISE_GOAL} movesToday={movesToday} />
 
       <PelvicCard training={training} lvl={lvl} onStart={() => setSession(true)} />
+
+      <MovesCard training={training} onStart={setMoveId} />
 
       <ExerciseCard training={training} onLog={actions.logExercise} />
 
@@ -36,6 +42,20 @@ export default function Train({ game, actions }) {
         onComplete={actions.logKegelSet}
         onClose={() => setSession(false)}
       />
+
+      {move && (
+        <GuidedSession
+          open={!!move}
+          plan={move.plan()}
+          kicker={`PELVIC MOVES · ${move.icon}`}
+          title={move.name}
+          doneTitle={`${move.name} done!`}
+          doneText={`+20 XP and +${CLIMB.move} m on the mountain. Your ${move.name} streak is safe today. 🔥`}
+          soundOn={state.sound}
+          onComplete={() => actions.logMove(move.id)}
+          onClose={() => setMoveId(null)}
+        />
+      )}
     </div>
   )
 }
@@ -65,10 +85,10 @@ function along(f) {
 }
 const pts = (a) => a.map((p) => p.join(',')).join(' ')
 
-function ConsistencyMountain({ m, kegelDone, exerciseDone }) {
+function ConsistencyMountain({ m, kegelDone, exerciseDone, movesToday }) {
   const me = along(m.alt / SUMMIT)
   const best = along(m.best / SUMMIT)
-  const todayGain = (kegelDone ? CLIMB.kegel : 0) + (exerciseDone ? CLIMB.exercise : 0) + (kegelDone && exerciseDone ? CLIMB.both : 0)
+  const todayGain = (kegelDone ? CLIMB.kegel : 0) + (exerciseDone ? CLIMB.exercise : 0) + (kegelDone && exerciseDone ? CLIMB.both : 0) + movesToday * CLIMB.move
 
   return (
     <div className="glass neon-border anim-fade-up overflow-hidden rounded-3xl">
@@ -144,10 +164,11 @@ function ConsistencyMountain({ m, kegelDone, exerciseDone }) {
           </div>
           <ProgressBar pct={m.pct} color="#4ade80" color2="#22d3ee" />
         </div>
-        <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
-          <ClimbPill on={kegelDone} label="Pelvic floor" value={`+${CLIMB.kegel} m`} />
-          <ClimbPill on={exerciseDone} label="Exercise" value={`+${CLIMB.exercise} m`} />
-          <ClimbPill on={kegelDone && exerciseDone} label="Both bonus" value={`+${CLIMB.both} m`} />
+        <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+          <ClimbPill on={kegelDone} label="Kegels" value={`+${CLIMB.kegel}`} />
+          <ClimbPill on={exerciseDone} label="Exercise" value={`+${CLIMB.exercise}`} />
+          <ClimbPill on={kegelDone && exerciseDone} label="Both bonus" value={`+${CLIMB.both}`} />
+          <ClimbPill on={movesToday > 0} label={`Moves ${movesToday}/3`} value={`+${CLIMB.move * 3}`} />
         </div>
         <p className="text-center text-[11px] text-slate-500">
           {todayGain > 0 ? `Today: +${todayGain} m climbed. ` : ''}A day with neither costs −{CLIMB.miss} m. Best ever: {m.best.toLocaleString()} m.
@@ -228,6 +249,63 @@ function PelvicCard({ training, lvl, onStart }) {
           <p className="rounded-xl border border-white/5 p-3 text-[11px] leading-relaxed text-slate-500">{KEGEL_BENEFITS}</p>
         </div>
       )}
+    </div>
+  )
+}
+
+// ---------------- Pelvic moves: squats, toe taps, butterfly ----------------
+function MovesCard({ training, onStart }) {
+  const [open, setOpen] = useState(null)
+  return (
+    <div className="glass anim-fade-up relative overflow-hidden rounded-3xl p-5">
+      <div className="absolute -right-12 -bottom-12 h-40 w-40 rounded-full bg-purple-500/20 blur-3xl" />
+      <h3 className="relative font-display text-xs font-bold uppercase tracking-[0.2em] text-slate-400">🦋 Pelvic Moves</h3>
+      <p className="relative mt-1 text-xs text-slate-500">Strengthen and release the whole pelvic area. One guided routine of each per day keeps its streak. +20 XP · +{CLIMB.move} m each.</p>
+      <div className="relative mt-4 space-y-3">
+        {MOVES.map((m) => {
+          const st = training.moves[m.id]
+          const done = st.today > 0
+          const secs = planSeconds(m.plan())
+          const isOpen = open === m.id
+          return (
+            <div key={m.id} className="rounded-2xl border p-3.5" style={{ borderColor: done ? `${m.color}66` : 'rgba(255,255,255,0.08)', background: `linear-gradient(135deg, ${m.color}14, transparent 70%)` }}>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-2xl" style={{ background: `${m.color}22` }}>{m.icon}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-white">{m.name}</div>
+                  <div className="truncate text-[11px] text-slate-400">{m.focus}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-display text-lg font-black text-white">🔥{st.streak}</div>
+                  <div className="text-[9px] uppercase tracking-wider text-slate-500">best {st.best}</div>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => onStart(m.id)}
+                  className={`flex-1 rounded-xl py-2.5 font-display text-xs font-black tracking-wider ${done ? 'border text-slate-300' : 'text-white'}`}
+                  style={done ? { borderColor: `${m.color}55` } : { background: `linear-gradient(90deg, ${m.color}, ${m.color}aa)` }}
+                >
+                  {done ? "✓ DONE · DO AGAIN" : `START · ~${Math.max(1, Math.round(secs / 60))} MIN`}
+                </button>
+                <button onClick={() => setOpen(isOpen ? null : m.id)} className="flex items-center gap-1 rounded-xl bg-white/5 px-3 text-[11px] font-semibold text-slate-300">
+                  How <ChevronDown size={12} className={`transition ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+              {isOpen && (
+                <ol className="anim-fade-up mt-3 space-y-1.5">
+                  {m.how.map((h, i) => (
+                    <li key={i} className="flex gap-2 text-xs leading-relaxed text-slate-300">
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white" style={{ background: `${m.color}55` }}>{i + 1}</span>
+                      {h}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

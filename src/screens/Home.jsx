@@ -155,6 +155,12 @@ export default function Home({ game, actions, onUrge, onCheckIn, goTo }) {
           <span className="text-xs font-semibold text-sky-300">🧗 {training.mountain.alt.toLocaleString()} m · {training.mountain.camp.name}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="col-span-2 flex items-center justify-between rounded-2xl bg-white/5 px-3 py-2 text-xs">
+            <span className="text-slate-400">🦋 Pelvic moves</span>
+            <span className="font-semibold text-white">
+              {Object.values(training.moves).filter((m) => m.today > 0).length}/3 · 🏋️🔥{training.moves.squat.streak} 🦶🔥{training.moves.toetap.streak} 🦋🔥{training.moves.butterfly.streak}
+            </span>
+          </div>
           <div className={`rounded-2xl p-3 ${training.kegelToday >= 3 ? 'bg-cyan-400/15' : 'bg-white/5'}`}>
             <div className="text-xs text-slate-400">🎯 Pelvic floor</div>
             <div className="font-display text-lg font-black text-white">{Math.min(training.kegelToday, 3)}/3 <span className="text-xs font-semibold text-cyan-300">🔥{training.kegelStreak}</span></div>
